@@ -2,10 +2,11 @@
 
 > Source of truth for building the MVP. It comes from the plan "Feelings tracker — Android implementation plan" (Grok Bot Page `ba1676c9-615a-466e-8682-88765535cbfe`).
 > Spec language: English. App UI strings: **Polish + English** (EN is the resource fallback, PL is used on Polish devices).
-> Status (2026-11-26): code exists in https://github.com/janlewski/Kompas (`main` @ `bc91a14`). 5 tasks done, 20 partial, 3 not started. See the **Status** block at the top of §14 and `REVIEW.md`. Fix-up tasks 5a, 6a, 17a and 18a come first.
+> Status (2026-11-30): code exists in https://github.com/janlewski/Kompas. Task 5a is in, apart from a low-end open-time measurement. Next is **Task 6a**. See the **Status** block at the top of §14 and `REVIEW.md`.
 > **UI source of truth: `DESIGN.md`** (tokens, materials, components, screens, motion, accessibility, and the PL/EN string table with resource keys). This file owns data, privacy, notifications, crypto, analytics and the task order.
 
 ### Changelog
+- **2026-11-30:** Task 5a. A failed open is no longer reported as a lost key, the key blob is replaced in place, and starting over takes the delete word plus a second confirmation. Instrumented open tests passed on an API 35 emulator. The low-end open-time number is still missing; see `docs/spikes/sqlcipher.md`.
 - **2026-11-26 (v3):** Reviewed the first code drop (PR #1 and #2). Added the §14 Status block with per-task progress, and ticked the acceptance boxes that are met. Inserted fix-up tasks **5a** (DB open and key safety), **6a** (`@Upsert` and DAO tests), **17a** (scheduler entry points and concurrency) and **18a** (notification actions and permission). Added review-driven checkboxes to Tasks 10, 11, 16, 20, 21, 25 and 26. Recorded the decisions taken in code in §16 (applicationId `com.janlewski.kompas`, package `app.kompas`, compileSdk 37, manual DI, ktlint, raw SQLCipher key, lazysodium + JNA, DataStore key names). Updated the §3 package root. New file: `REVIEW.md`.
 - **2026-11-26 (v2):** Product renamed **Kompas**. The 6-screen onboarding is replaced by the 3-page setup plus an optional spotlight tour (§5.1, DESIGN §4–§5). Added `DESIGN.md` as the UI source of truth. Task list revised from 23 to 28 tasks: new tasks for the design system (3), app shell and bottom nav (8), glass/solid materials with blur spike (9), Today per design (10), setup flow (11), spotlight tour (12), and Settings → Look (26). Existing tasks renumbered. `applicationId` decision still pending (§16).
 - **2026-11-26 (v1):** First MVP build spec.
@@ -14,7 +15,7 @@
 
 ## 0. How to use this with Cursor
 
-1. The repo exists (https://github.com/janlewski/Kompas). Put this file at the **repo root** as `IMPLEMENTATION.md`, put `DESIGN.md` and `REVIEW.md` next to it, and put `.cursor/rules/project.mdc` at the same path inside the repo. Cursor loads it as an always-on project rule. Start with the next task in the §14 Status block (currently **Task 5a**).
+1. The repo exists (https://github.com/janlewski/Kompas). Put this file at the **repo root** as `IMPLEMENTATION.md`, put `DESIGN.md` and `REVIEW.md` next to it, and put `.cursor/rules/project.mdc` at the same path inside the repo. Cursor loads it as an always-on project rule. Start with the next task in the §14 Status block (currently **Task 6a**).
 2. Open the repo in Cursor and ask the agent:
    > "Read IMPLEMENTATION.md and do **Task 1** only. Stop when its acceptance criteria pass and show me the diff."
 3. Review the diff, then run the app and tests yourself (`./gradlew test connectedAndroidTest lint`). Tick that task's checkboxes in §14 in your commit.
@@ -973,8 +974,8 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 2 | Guardrails | ✅ | one-off proof that adding INTERNET fails CI |
 | 3 | Design system | ⬜ | everything (Theme.kt is stock M3, and dynamic colour is on by default) |
 | 4 | Time and ID core | ✅ | — |
-| 5 | SPIKE SQLCipher | 🟡 | instrumented tests, open-time number, 16 KB check, write-up; **5a first** |
-| 5a | **Fix-up: DB open and key safety** | ⬜ new | C1, C2 |
+| 5 | SPIKE SQLCipher | 🟡 | low-end open time still unmeasured; 16 KB check and the open tests are recorded |
+| 5a | **Fix-up: DB open and key safety** | 🟡 | low-end open time only |
 | 6 | Full schema v1 | 🟡 | DAO tests; **6a** |
 | 6a | **Fix-up: `@Upsert` and DAO tests** | ⬜ new | C4 |
 | 7 | Check-in and sleep domain | ✅ | — |
@@ -1005,7 +1006,7 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 **Totals:** 5 done, 20 partial, 3 not started, plus 4 new fix-up tasks.
 
 **Next steps (in this order):**
-1. **5a + 6a** (one PR is fine): no false "key lost", no one-tap wipe, atomic key file, `@Upsert`, and the first instrumented DB tests.
+1. **6a**: `@Upsert` and the first DAO tests. 5a is in, except the low-end open-time number in `docs/spikes/sqlcipher.md`.
 2. **17a**: every entry point awaits `ensureOpen()`, `reconcile` is serialized, and check-in fired keys are fixed.
 3. **18a**: Taken/Skipped without names, the POST_NOTIFICATIONS request, and confirm-activity fixes.
 4. Then the design track: **3 → 8 → 9 → 10 → 11 → 12**, replacing the matching parts of `ui/KompasApp.kt` and splitting it by feature as you go.
@@ -1050,18 +1051,18 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 **Files:** `core/crypto/KeystoreKeyWrapper.kt`, `core/crypto/DbKeyManager.kt`, `data/db/AppDatabase.kt` (one dummy entity), `docs/spikes/sqlcipher.md`
 - [x] `System.loadLibrary("sqlcipher")` plus `SupportOpenHelperFactory` opens a Room 2.8.x DB.
 - [x] A random 32-byte key, wrapped by a Keystore AES-GCM key and stored in `noBackupFilesDir`.
-- [ ] Instrumented test: the correct key opens, a wrong key fails, and the raw file contains no known plaintext.
-- [ ] Open time is measured on a low-end device, and the raw-key vs passphrase-mode decision is written down.
-- [ ] 16 KB page-size alignment of the SQLCipher native libs is checked and recorded.
+- [x] Instrumented test: the correct key opens, a wrong key fails, and the raw file contains no known plaintext.
+- [ ] Open time is measured on a low-end device, and the raw-key vs passphrase-mode decision is written down. The decision and an emulator sample are in `docs/spikes/sqlcipher.md`. A low-end phone has not been measured.
+- [x] 16 KB page-size alignment of the SQLCipher native libs is checked and recorded.
 
-### Task 5a (fix-up, 2026-11-26): DB open and key safety — ⬜ new
+### Task 5a (fix-up, 2026-11-26): DB open and key safety — 🟡 partial
 **Goal:** a DB problem can never be shown as "key lost", and no single tap or crash can destroy the user's data (REVIEW C1, C2).
 **Files:** `core/crypto/DbKeyManager.kt`, `data/db/DatabaseFactory.kt`, `AppContainer.kt`, `ui/KompasApp.kt` (KeyLossScreen, later `ui/keyloss/*`), `androidTest/.../crypto/*`
-- [ ] `DatabaseFactory.open` returns `KeyLost` only when the key blob is missing or can't be unwrapped (with the DB present), or when SQLCipher reports "file is not a database" for an unwrapped key. Everything else returns `DbOpenFailed`, which keeps the cause for the Status screen and never touches files.
-- [ ] The key file is written with `AtomicFile` (or tmp → `fd.sync()` → `renameTo` over the target). The existing file is never deleted first. A leftover `dbkey.bin.tmp` is recovered or removed on start.
-- [ ] The `DbOpenFailed` screen shows **Retry** and a link to Status. Only `KeyLost` offers "Start over", and only after the typed confirmation word (`delete_word`) and a second confirmation sheet.
-- [ ] Instrumented tests (were Task 5's boxes): the right key opens; a wrong key gives `KeyLost`; a locked or read-only DB gives `DbOpenFailed`; the raw DB file contains no known plaintext; killing the process mid key-write never loses the key (simulate by leaving only `.tmp`).
-- [ ] `docs/spikes/sqlcipher.md` records the raw-key decision, the open time on a low-end device, and the 16 KB page-size check.
+- [x] `DatabaseFactory.open` returns `KeyLost` only when the key blob is missing or can't be unwrapped (with the DB present), or when SQLCipher reports "file is not a database" for an unwrapped key. Everything else returns `DbOpenFailed`, which keeps the cause for the Status screen. A database that already existed is left in place. An incomplete file created by the failed attempt is removed so Retry can start clean.
+- [x] The key file is written with `AtomicFile` (or tmp → `fd.sync()` → `renameTo` over the target). The existing file is never deleted first. A leftover `dbkey.bin.tmp` is recovered or removed on start.
+- [x] The `DbOpenFailed` screen shows **Retry** and a link to Status. Only `KeyLost` offers "Start over", and only after the typed confirmation word (`delete_word`) and a second confirmation sheet.
+- [x] Instrumented tests (were Task 5's boxes): the right key opens; a wrong key gives `KeyLost`; a locked or read-only DB gives `DbOpenFailed`; the raw DB file contains no known plaintext; killing the process mid key-write never loses the key (simulate by leaving only `.tmp`). Passed on an API 35 emulator on 2026-11-30. The locked case is classified in a JVM test; the device test uses a read-only file.
+- [ ] `docs/spikes/sqlcipher.md` records the raw-key decision, the open time on a low-end device, and the 16 KB page-size check. The decision, the 16 KB result and an emulator sample are recorded. A low-end phone has not been measured.
 
 ### Task 6: Full schema v1 — 🟡 partial
 **Goal:** every §4 entity, DAO and converter.
