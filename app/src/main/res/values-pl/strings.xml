@@ -88,6 +88,16 @@
     <string name="key_loss_title">Nie da się otworzyć danych na tym telefonie.</string>
     <string name="key_loss_body">Przywróć je z pliku kopii albo zacznij od nowa.</string>
     <string name="key_loss_start_over">Zacznij od nowa</string>
+    <string name="key_loss_typed_hint">Wpisz %1$s, a potem potwierdź na następnym kroku.</string>
+    <string name="key_loss_confirm_title">Zacząć od nowa?</string>
+    <string name="key_loss_confirm_body">To usuwa bazę, klucz i przypomnienia na tym telefonie. Nie da się tego cofnąć.</string>
+    <string name="db_open_failed_title">Nie udało się otworzyć bazy.</string>
+    <string name="db_open_failed_body">Dane zostały na tym telefonie. Nic nie zostało usunięte.</string>
+    <string name="db_open_cause_busy">Baza jest używana. Spróbuj ponownie.</string>
+    <string name="db_open_cause_readonly">Nie da się zapisać pliku bazy.</string>
+    <string name="db_open_cause_io">Nie udało się odczytać bazy. Spróbuj ponownie.</string>
+    <string name="db_open_cause_migration">Nie udało się zaktualizować bazy.</string>
+    <string name="db_open_cause_other">Nie udało się otworzyć bazy. Spróbuj ponownie.</string>
     <string name="history_empty">Pusto. Twoje wpisy pojawią się tutaj.</string>
     <string name="history_sleep_line">%1$s, %2$s, %3$d min</string>
     <string name="history_checkin_line">%1$s, %2$s, %3$s</string>

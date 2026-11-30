@@ -61,7 +61,6 @@ import androidx.navigation.compose.rememberNavController
 import app.kompas.AppContainer
 import app.kompas.BuildConfig
 import app.kompas.R
-import app.kompas.core.result.AppError
 import app.kompas.core.result.AppResult
 import app.kompas.core.result.BackupProblem
 import app.kompas.domain.analytics.Baseline
@@ -103,6 +102,7 @@ import app.kompas.export.OpenedBackup
 import app.kompas.platform.notify.Channels
 import app.kompas.ui.components.RatingRow
 import app.kompas.ui.components.TileCard
+import app.kompas.ui.keyloss.DatabaseProblemScreen
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
@@ -132,20 +132,18 @@ fun KompasApp(container: AppContainer) {
     val onboarded by container.prefs.onboardingCompleted.collectAsStateWithLifecycle(initialValue = false)
     when (val state = db) {
         null -> Text(stringResource(R.string.loading), modifier = Modifier.padding(24.dp))
-        is AppResult.Err -> KeyLossScreen(container, state.error)
-        is AppResult.Ok -> if (!onboarded) Onboarding(container) else Shell(container)
-    }
-}
-
-@Composable
-private fun KeyLossScreen(container: AppContainer, error: AppError) {
-    Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.key_loss_title), style = MaterialTheme.typography.headlineSmall)
-        Text(stringResource(if (error is AppError.KeyLost) R.string.key_loss_body else R.string.error_db))
-        val scope = rememberCoroutineScope()
-        Button(onClick = { scope.launch { container.deleteAll() } }) {
-            Text(stringResource(R.string.key_loss_start_over))
+        is AppResult.Err -> {
+            val scope = rememberCoroutineScope()
+            val context = LocalContext.current
+            DatabaseProblemScreen(
+                error = state.error,
+                statusRows = container.statusRows(),
+                onRetry = { container.retryOpen() },
+                onStartOver = { scope.launch { container.deleteAll() } },
+                onOpenFix = { intent -> context.startActivity(intent) },
+            )
         }
+        is AppResult.Ok -> if (!onboarded) Onboarding(container) else Shell(container)
     }
 }
 

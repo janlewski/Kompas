@@ -12,8 +12,8 @@ import androidx.core.app.NotificationManagerCompat
 import app.kompas.core.crypto.DbKeyManager
 import app.kompas.core.crypto.KeystoreKeyWrapper
 import app.kompas.core.ids.UuidProvider
-import app.kompas.core.result.AppError
 import app.kompas.core.result.AppResult
+import app.kompas.core.result.DbUnavailableException
 import app.kompas.core.time.ZoneProvider
 import app.kompas.data.db.DatabaseFactory
 import app.kompas.data.db.DatabaseHolder
@@ -99,8 +99,31 @@ class AppContainer(
 
     fun isReady(): Boolean = _dbState.value is AppResult.Ok
 
+    fun retryOpen() {
+        _dbState.value = null
+        appScope.launch {
+            _dbState.value = ensureOpen()
+        }
+    }
+
     suspend fun deleteAll() {
-        alarms.registered().forEach { registration ->
+        runCatching { cancelRegisteredAlarms() }
+        NotificationManagerCompat.from(context).cancelAll()
+        runCatching { database.closeAndDrop() }
+        context.deleteDatabase(DbKeyManager.DATABASE_NAME)
+        keyManager.deleteKeyMaterial()
+        prefs.clear()
+        _dbState.value = null
+        start()
+    }
+
+    private suspend fun cancelRegisteredAlarms() {
+        val registrations = try {
+            alarms.registered()
+        } catch (_: DbUnavailableException) {
+            return
+        }
+        registrations.forEach { registration ->
             val intent = Intent(context, app.kompas.platform.alarms.AlarmReceiver::class.java)
             val pending = android.app.PendingIntent.getBroadcast(
                 context,
@@ -112,13 +135,6 @@ class AppContainer(
                 context.getSystemService(AlarmManager::class.java).cancel(pending)
             }
         }
-        NotificationManagerCompat.from(context).cancelAll()
-        database.closeAndDrop()
-        context.deleteDatabase(DbKeyManager.DATABASE_NAME)
-        keyManager.deleteKeyMaterial()
-        prefs.clear()
-        _dbState.value = null
-        start()
     }
 
     fun statusRows(): List<StatusRow> {

@@ -88,6 +88,16 @@
     <string name="key_loss_title">Your data can\'t be opened on this device.</string>
     <string name="key_loss_body">Restore from your export file, or start over.</string>
     <string name="key_loss_start_over">Start over</string>
+    <string name="key_loss_typed_hint">Type %1$s, then confirm on the next step.</string>
+    <string name="key_loss_confirm_title">Start over?</string>
+    <string name="key_loss_confirm_body">This deletes the database, the key and reminders on this phone. You can\'t undo it.</string>
+    <string name="db_open_failed_title">The database couldn\'t be opened.</string>
+    <string name="db_open_failed_body">Your data is still on this phone. Nothing was deleted.</string>
+    <string name="db_open_cause_busy">The database is in use. Try again.</string>
+    <string name="db_open_cause_readonly">The database file can\'t be written.</string>
+    <string name="db_open_cause_io">The database couldn\'t be read. Try again.</string>
+    <string name="db_open_cause_migration">The database couldn\'t be updated.</string>
+    <string name="db_open_cause_other">The database couldn\'t be opened. Try again.</string>
     <string name="history_empty">Nothing yet. Your entries will appear here.</string>
     <string name="history_sleep_line">%1$s, %2$s, %3$d min</string>
     <string name="history_checkin_line">%1$s, %2$s, %3$s</string>
