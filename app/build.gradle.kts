@@ -68,6 +68,10 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
+
+    sourceSets.named("androidTest") {
+        assets.srcDir("$projectDir/schemas")
+    }
 }
 
 room {
@@ -112,6 +116,9 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.room.testing)
+    // Room 2.8.5's schema reader was built against 1.8.1. The app graph otherwise
+    // resolves 1.7.3, and MigrationTestHelper then crashes while reading 1.json.
+    androidTestImplementation(libs.kotlinx.serialization.json)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
@@ -146,6 +153,15 @@ tasks.register("checkBannedDependencies") {
 }
 
 tasks.named("check") { dependsOn("checkBannedDependencies") }
+
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlinx" && requested.name.startsWith("kotlinx-serialization")) {
+            useVersion(libs.versions.serialization.get())
+            because("Room 2.8.5 schema bundles were compiled against kotlinx-serialization 1.8.1.")
+        }
+    }
+}
 
 ktlint {
     android.set(true)
