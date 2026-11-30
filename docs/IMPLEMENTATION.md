@@ -2,10 +2,11 @@
 
 > Source of truth for building the MVP. It comes from the plan "Feelings tracker — Android implementation plan" (Grok Bot Page `ba1676c9-615a-466e-8682-88765535cbfe`).
 > Spec language: English. App UI strings: **Polish + English** (EN is the resource fallback, PL is used on Polish devices).
-> Status (2026-11-30): code exists in https://github.com/janlewski/Kompas. Task 5a is in, apart from a low-end open-time measurement. Next is **Task 6a**. See the **Status** block at the top of §14 and `REVIEW.md`.
+> Status (2026-11-30): code exists in https://github.com/janlewski/Kompas. Tasks 5a and 6a are in, apart from a low-end open-time measurement. Next is **Task 17a**. See the **Status** block at the top of §14 and `REVIEW.md`.
 > **UI source of truth: `DESIGN.md`** (tokens, materials, components, screens, motion, accessibility, and the PL/EN string table with resource keys). This file owns data, privacy, notifications, crypto, analytics and the task order.
 
 ### Changelog
+- **2026-11-30:** Task 6a. Parent writes use `@Upsert` (alarms use update-or-insert with ABORT) so an edit no longer deletes child rows. DAO tests run on plain Room. `MigrationTestHelper` loads schema v1. kotlinx-serialization is aligned to 1.8.1 because that is what Room 2.8.5 uses to read the schema.
 - **2026-11-30:** Task 5a. A failed open is no longer reported as a lost key, the key blob is replaced in place, and starting over takes the delete word plus a second confirmation. Instrumented open tests passed on an API 35 emulator. The low-end open-time number is still missing; see `docs/spikes/sqlcipher.md`.
 - **2026-11-26 (v3):** Reviewed the first code drop (PR #1 and #2). Added the §14 Status block with per-task progress, and ticked the acceptance boxes that are met. Inserted fix-up tasks **5a** (DB open and key safety), **6a** (`@Upsert` and DAO tests), **17a** (scheduler entry points and concurrency) and **18a** (notification actions and permission). Added review-driven checkboxes to Tasks 10, 11, 16, 20, 21, 25 and 26. Recorded the decisions taken in code in §16 (applicationId `com.janlewski.kompas`, package `app.kompas`, compileSdk 37, manual DI, ktlint, raw SQLCipher key, lazysodium + JNA, DataStore key names). Updated the §3 package root. New file: `REVIEW.md`.
 - **2026-11-26 (v2):** Product renamed **Kompas**. The 6-screen onboarding is replaced by the 3-page setup plus an optional spotlight tour (§5.1, DESIGN §4–§5). Added `DESIGN.md` as the UI source of truth. Task list revised from 23 to 28 tasks: new tasks for the design system (3), app shell and bottom nav (8), glass/solid materials with blur spike (9), Today per design (10), setup flow (11), spotlight tour (12), and Settings → Look (26). Existing tasks renumbered. `applicationId` decision still pending (§16).
@@ -15,7 +16,7 @@
 
 ## 0. How to use this with Cursor
 
-1. The repo exists (https://github.com/janlewski/Kompas). Put this file at the **repo root** as `IMPLEMENTATION.md`, put `DESIGN.md` and `REVIEW.md` next to it, and put `.cursor/rules/project.mdc` at the same path inside the repo. Cursor loads it as an always-on project rule. Start with the next task in the §14 Status block (currently **Task 6a**).
+1. The repo exists (https://github.com/janlewski/Kompas). Put this file at the **repo root** as `IMPLEMENTATION.md`, put `DESIGN.md` and `REVIEW.md` next to it, and put `.cursor/rules/project.mdc` at the same path inside the repo. Cursor loads it as an always-on project rule. Start with the next task in the §14 Status block (currently **Task 17a**).
 2. Open the repo in Cursor and ask the agent:
    > "Read IMPLEMENTATION.md and do **Task 1** only. Stop when its acceptance criteria pass and show me the diff."
 3. Review the diff, then run the app and tests yourself (`./gradlew test connectedAndroidTest lint`). Tick that task's checkboxes in §14 in your commit.
@@ -976,8 +977,8 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 4 | Time and ID core | ✅ | — |
 | 5 | SPIKE SQLCipher | 🟡 | low-end open time still unmeasured; 16 KB check and the open tests are recorded |
 | 5a | **Fix-up: DB open and key safety** | 🟡 | low-end open time only |
-| 6 | Full schema v1 | 🟡 | DAO tests; **6a** |
-| 6a | **Fix-up: `@Upsert` and DAO tests** | ⬜ new | C4 |
+| 6 | Full schema v1 | ✅ | — |
+| 6a | **Fix-up: `@Upsert` and DAO tests** | ✅ | — |
 | 7 | Check-in and sleep domain | ✅ | — |
 | 8 | App shell | 🟡 | icons, sub-screen back arrow / no bottom nav, `KompasSurface`, UI tests |
 | 9 | Glass / solid | ⬜ | everything |
@@ -1003,14 +1004,13 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 27 | Quick-rate (optional) | 🟡 | settings control |
 | 28 | Hardening | 🟡 | Scanner, PL review, SQLCipher log target, test matrix, design QA |
 
-**Totals:** 5 done, 20 partial, 3 not started, plus 4 new fix-up tasks.
+**Totals:** 6 done, 19 partial, 3 not started, plus 4 fix-up tasks (5a partial, 6a done).
 
 **Next steps (in this order):**
-1. **6a**: `@Upsert` and the first DAO tests. 5a is in, except the low-end open-time number in `docs/spikes/sqlcipher.md`.
-2. **17a**: every entry point awaits `ensureOpen()`, `reconcile` is serialized, and check-in fired keys are fixed.
-3. **18a**: Taken/Skipped without names, the POST_NOTIFICATIONS request, and confirm-activity fixes.
-4. Then the design track: **3 → 8 → 9 → 10 → 11 → 12**, replacing the matching parts of `ui/KompasApp.kt` and splitting it by feature as you go.
-5. Then finish **21** (restore UI and a crash-safe swap), **20** (I6), **13, 15, 22, 25, 26**, and the spikes' write-ups (5, 19).
+1. **17a**: every entry point awaits `ensureOpen()`, `reconcile` is serialized, and check-in fired keys are fixed. 5a is in, except the low-end open-time number in `docs/spikes/sqlcipher.md`.
+2. **18a**: Taken/Skipped without names, the POST_NOTIFICATIONS request, and confirm-activity fixes.
+3. Then the design track: **3 → 8 → 9 → 10 → 11 → 12**, replacing the matching parts of `ui/KompasApp.kt` and splitting it by feature as you go.
+4. Then finish **21** (restore UI and a crash-safe swap), **20** (I6), **13, 15, 22, 25, 26**, and the spikes' write-ups (5, 19).
 
 ### Task 1: Project skeleton — ✅ done (build not verified by review)
 **Goal:** an empty Compose M3 app that builds, with the version catalog and the DI decision.
@@ -1064,21 +1064,21 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 - [x] Instrumented tests (were Task 5's boxes): the right key opens; a wrong key gives `KeyLost`; a locked or read-only DB gives `DbOpenFailed`; the raw DB file contains no known plaintext; killing the process mid key-write never loses the key (simulate by leaving only `.tmp`). Passed on an API 35 emulator on 2026-11-30. The locked case is classified in a JVM test; the device test uses a read-only file.
 - [ ] `docs/spikes/sqlcipher.md` records the raw-key decision, the open time on a low-end device, and the 16 KB page-size check. The decision, the 16 KB result and an emulator sample are recorded. A low-end phone has not been measured.
 
-### Task 6: Full schema v1 — 🟡 partial
+### Task 6: Full schema v1 — ✅ done
 **Goal:** every §4 entity, DAO and converter.
 **Files:** `data/db/entities/*`, `data/db/dao/*`, `data/db/Converters.kt`, `app/schemas/.../1.json`
 - [x] Every entity, index and FK from §4.1. Built-in tags are seeded via the callback.
 - [x] `exportSchema = true` and the schema JSON is committed. No destructive fallback.
-- [ ] DAO tests for the unique `actionId`, unique `wakeDate`, occurrence key and FK behaviour.
+- [x] DAO tests for the unique `actionId`, unique `wakeDate`, occurrence key and FK behaviour.
 - [x] Key loss surfaces as a typed error (`DbUnavailable.KeyLost`).
 
-### Task 6a (fix-up, 2026-11-26): `@Upsert` and DAO tests — ⬜ new
+### Task 6a (fix-up, 2026-11-26): `@Upsert` and DAO tests — ✅ done
 **Goal:** writes never delete parent rows behind the user's back (REVIEW C4).
 **Files:** `data/db/dao/Daos.kt`, `data/repo/Repositories.kt`, `androidTest/.../db/*`
-- [ ] No `@Insert(onConflict = REPLACE)` on a table that is an FK parent: `medication`, `schedule_version`, `check_in`, `dose_occurrence`. Use Room `@Upsert`, or `@Update` with an `@Insert(ABORT)` fallback. `app_settings`, `quiet_hours`, `sleep_record` and `alarm_registration` also move to `@Upsert`.
-- [ ] `AlarmDao` can never silently replace another registration on the unique `requestCode` (ABORT and retry inside 17a's mutex).
-- [ ] Room DAO tests (instrumented or Robolectric with SQLCipher off): editing and stopping a medication that has versions and dose events succeeds and keeps every event; editing a check-in keeps its tags; the unique `actionId`, unique `wakeDate` and occurrence key hold; FK RESTRICT blocks deleting a medication with events.
-- [ ] `MigrationTestHelper` is set up against `app/schemas/.../1.json`, ready for v2.
+- [x] No `@Insert(onConflict = REPLACE)` on a table that is an FK parent: `medication`, `schedule_version`, `check_in`, `dose_occurrence`. Use Room `@Upsert`, or `@Update` with an `@Insert(ABORT)` fallback. `app_settings`, `quiet_hours`, `sleep_record` and `alarm_registration` also move to `@Upsert`. Alarm registrations use update-or-insert with ABORT, because Room's `@Upsert` would swallow a `requestCode` clash.
+- [x] `AlarmDao` can never silently replace another registration on the unique `requestCode` (ABORT and retry inside 17a's mutex). The ABORT is in place. The retry waits for 17a's lock.
+- [x] Room DAO tests (instrumented or Robolectric with SQLCipher off): editing and stopping a medication that has versions and dose events succeeds and keeps every event; editing a check-in keeps its tags; the unique `actionId`, unique `wakeDate` and occurrence key hold; FK RESTRICT blocks deleting a medication with events.
+- [x] `MigrationTestHelper` is set up against `app/schemas/.../1.json`, ready for v2.
 
 ### Task 7: Check-in and sleep domain — ✅ done
 **Goal:** save and edit check-ins and sleep, with validation.
