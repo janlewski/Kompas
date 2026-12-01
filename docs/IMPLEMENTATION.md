@@ -2,10 +2,11 @@
 
 > Source of truth for building the MVP. It comes from the plan "Feelings tracker — Android implementation plan" (Grok Bot Page `ba1676c9-615a-466e-8682-88765535cbfe`).
 > Spec language: English. App UI strings: **Polish + English** (EN is the resource fallback, PL is used on Polish devices).
-> Status (2026-12-01): code exists in https://github.com/janlewski/Kompas. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Tasks 3 and 8 are in. **Next agent: do Task 9 only** (glass and solid materials, §14). Then 10 → 11 → 12. Do not redo the fix-up tasks, Task 3 or Task 8. See the **Status** block below and `REVIEW.md`.
+> Status (2026-12-01): code exists in https://github.com/janlewski/Kompas. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Tasks 3 and 8 are in. Task 9 has the glass and solid policy and drawing; the low-end and mid-range frame-time numbers are still missing. **Next agent: do Task 10 only** (Today, §14) unless you are measuring the Task 9 frame times. Then 11 → 12. Do not redo the fix-up tasks, Task 3 or Task 8. See the **Status** block below and `REVIEW.md`.
 > **UI source of truth: `DESIGN.md`** (tokens, materials, components, screens, motion, accessibility, and the PL/EN string table with resource keys). This file owns data, privacy, notifications, crypto, analytics and the task order.
 
 ### Changelog
+- **2026-12-01:** Task 9, except the device frame times. Glass and solid share one layout. Bars blur the recorded page; sheets use window background blur when the system allows it. Increased contrast is `UiModeManager.getContrast() > 0` on API 34+. The low-end and mid-range scroll measurements are still open (`docs/spikes/glass.md`).
 - **2026-12-01:** Task 8. The shell has the four-tab bottom nav, the Today bar (date and last check-in), and the overflow menu. Sub-screens have a back arrow and no bottom nav. Bars, the menu and sheets go through a solid `KompasSurface` until Task 9 adds glass. Help and tour opens the help screen until Task 12 starts the tour.
 - **2026-12-01:** Task 3. Kompas indigo theme from seed `#4C56C3` (Tonal Spot, spec 2021) with the DESIGN §1.1 overrides, plus type, spacing, shapes and `KompasColors`. High contrast is a theme flag. Wallpaper colours work on API 31+ and stay off unless the caller turns them on. The launcher background is `#4C56C3`.
 - **2026-12-01:** Task 18a. Dose notifications keep Taken, Skipped, and Snooze when the name is hidden. Reminders and the medication add flow show the notification rationale before asking for permission. The confirm screen uses the saved theme and cancels the notification after a dose is recorded.
@@ -985,7 +986,7 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 6a | **Fix-up: `@Upsert` and DAO tests** | ✅ | — |
 | 7 | Check-in and sleep domain | ✅ | — |
 | 8 | App shell | ✅ | Help and tour opens the help screen until Task 12 |
-| 9 | Glass / solid | ⬜ | everything |
+| 9 | Glass / solid | 🟡 | frame timing on a low-end phone and a mid-range phone |
 | 10 | Today | 🟡 | selected state, header echo, tags, Other sheet, Save bar, Undo fix (I5), state holder (I10) |
 | 11 | Setup | 🟡 | replace the legacy 5-step onboarding with the 3-page setup; ask for POST_NOTIFICATIONS |
 | 12 | Tour | ⬜ | everything |
@@ -1008,12 +1009,12 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 27 | Quick-rate (optional) | 🟡 | settings control |
 | 28 | Hardening | 🟡 | Scanner, PL review, SQLCipher log target, test matrix, design QA |
 
-**Totals:** 8 done, 18 partial, 2 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done).
+**Totals:** 8 done, 19 partial, 1 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
 
-**Next agent:** read this status block, then do **Task 9** only. `docs/DESIGN.md` is the UI source of truth. Leave the encrypted database, scheduler, and notification behaviour alone unless a task checkbox names them. Still open outside the task order: measure SQLCipher open time on a low-end phone and write the number in `docs/spikes/sqlcipher.md`. Checks: `./gradlew :app:testDebugUnitTest :app:lintDebug`. Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
+**Next agent:** read this status block, then do **Task 10** only. `docs/DESIGN.md` is the UI source of truth. Leave the encrypted database, scheduler, and notification behaviour alone unless a task checkbox names them. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Checks: `./gradlew :app:testDebugUnitTest :app:lintDebug`. Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
 
 **Next steps (in this order):**
-1. **Task 9**, then **10 → 11 → 12**. Task 11 takes over the notification-permission request from 18a. Task 12 replaces the Help and tour menu action, which currently opens the help screen.
+1. **Task 10**, then **11 → 12**. Task 11 takes over the notification-permission request from 18a. Task 12 replaces the Help and tour menu action, which currently opens the help screen.
 2. Then finish **21** (restore UI and a crash-safe swap), **20** (I6), **13, 15, 22, 25, 26**, and the spikes' write-ups (5, 19).
 
 ### Task 1: Project skeleton — ✅ done (build not verified by review)
@@ -1103,15 +1104,15 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 
 Help and tour opens the existing help screen until Task 12 starts the tour.
 
-### Task 9: SPIKE + build: glass and solid materials — ⬜ not started
+### Task 9: SPIKE + build: glass and solid materials — 🟡 partial
 **Goal:** prove backdrop blur with platform APIs only, then ship `KompasSurface` with glass and solid (DESIGN §2).
 **Files:** `ui/material/KompasSurface.kt`, `ui/material/MaterialPolicy.kt`, `ui/material/LocalKompasMaterial.kt`, `docs/spikes/glass.md`, a Macrobenchmark module (or a documented manual frame-timing method)
-- [ ] **SPIKE write-up:** the backdrop-blur approach for bars (GraphicsLayer record + `BlurEffect`, API 31+) and for sheets (window background blur where `isCrossWindowBlurEnabled`). Measured frame timing of Today scrolling, glass vs solid, on a low-end and a mid-range device.
-- [ ] **No third-party glass/blur library added.** Dependency check passes.
-- [ ] `KompasSurface(kind = Bar | Pill | Sheet | Menu)` renders glass (fill ≥ 60% opacity, 20 dp blur, 1 dp rim) or solid per DESIGN §2.1. Controls are never frosted.
-- [ ] `MaterialPolicy`: glass by default on API 31+. Solid below 31, under high contrast (public API confirmed in the spike), in battery saver, and by default on low-RAM devices or when the spike's threshold fails.
-- [ ] Switching material at runtime redraws immediately, and a screenshot test proves positions are identical in both materials.
-- [ ] DESIGN §2.4–§2.5 updated with the spike's findings.
+- [ ] **SPIKE write-up:** the backdrop-blur approach for bars (GraphicsLayer record + `BlurEffect`, API 31+) and for sheets (window background blur where `isCrossWindowBlurEnabled`). Measured frame timing of Today scrolling, glass vs solid, on a low-end and a mid-range device. The approach is written up; the two device measurements are not.
+- [x] **No third-party glass/blur library added.** Dependency check passes.
+- [x] `KompasSurface(kind = Bar | Pill | Sheet | Menu)` renders glass (fill ≥ 60% opacity, 20 dp blur, 1 dp rim) or solid per DESIGN §2.1. Controls are never frosted.
+- [x] `MaterialPolicy`: glass by default on API 31+. Solid below 31, under high contrast (public API confirmed in the spike), in battery saver, and by default on low-RAM devices or when the spike's threshold fails.
+- [x] Switching material at runtime redraws immediately, and a screenshot test proves positions are identical in both materials.
+- [x] DESIGN §2.4–§2.5 updated with the spike's findings.
 
 ### Task 10: Today screen (per DESIGN §6.1) — 🟡 partial (functional prototype)
 **Goal:** the fast check-in UI, exactly as designed.

@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.kompas.ui.material.KompasRim
 import app.kompas.ui.material.KompasSurface
 import app.kompas.ui.material.KompasSurfaceKind
 import app.kompas.ui.nav.AppDestination
@@ -37,7 +38,11 @@ fun KompasNavBar(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    KompasSurface(kind = KompasSurfaceKind.Bar, modifier = modifier.fillMaxWidth()) {
+    KompasSurface(
+        kind = KompasSurfaceKind.Bar,
+        rim = KompasRim.Top,
+        modifier = modifier.fillMaxWidth(),
+    ) {
         NavigationBar(
             containerColor = Color.Transparent,
             windowInsets = NavigationBarDefaults.windowInsets,
