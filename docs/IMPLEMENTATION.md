@@ -2,10 +2,11 @@
 
 > Source of truth for building the MVP. It comes from the plan "Feelings tracker — Android implementation plan" (Grok Bot Page `ba1676c9-615a-466e-8682-88765535cbfe`).
 > Spec language: English. App UI strings: **Polish + English** (EN is the resource fallback, PL is used on Polish devices).
-> Status (2026-12-01): code exists in https://github.com/janlewski/Kompas. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Task 3 (design system) is in. **Next agent: do Task 8 only** (app shell, §14). Then 9 → 10 → 11 → 12. Do not redo the fix-up tasks or Task 3. See the **Status** block below and `REVIEW.md`.
+> Status (2026-12-01): code exists in https://github.com/janlewski/Kompas. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Tasks 3 and 8 are in. **Next agent: do Task 9 only** (glass and solid materials, §14). Then 10 → 11 → 12. Do not redo the fix-up tasks, Task 3 or Task 8. See the **Status** block below and `REVIEW.md`.
 > **UI source of truth: `DESIGN.md`** (tokens, materials, components, screens, motion, accessibility, and the PL/EN string table with resource keys). This file owns data, privacy, notifications, crypto, analytics and the task order.
 
 ### Changelog
+- **2026-12-01:** Task 8. The shell has the four-tab bottom nav, the Today bar (date and last check-in), and the overflow menu. Sub-screens have a back arrow and no bottom nav. Bars, the menu and sheets go through a solid `KompasSurface` until Task 9 adds glass. Help and tour opens the help screen until Task 12 starts the tour.
 - **2026-12-01:** Task 3. Kompas indigo theme from seed `#4C56C3` (Tonal Spot, spec 2021) with the DESIGN §1.1 overrides, plus type, spacing, shapes and `KompasColors`. High contrast is a theme flag. Wallpaper colours work on API 31+ and stay off unless the caller turns them on. The launcher background is `#4C56C3`.
 - **2026-12-01:** Task 18a. Dose notifications keep Taken, Skipped, and Snooze when the name is hidden. Reminders and the medication add flow show the notification rationale before asking for permission. The confirm screen uses the saved theme and cancels the notification after a dose is recorded.
 - **2026-12-01:** Task 17a. Alarm and action entry points wait until the database is open. `reconcile` and `onFired` share one lock, and request codes are allocated inside it. A deferred check-in keeps the reminder's own date. Quiet hours after midnight belong to the day the window started. Maintenance drops finished alarm rows older than 14 days.
@@ -983,7 +984,7 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 6 | Full schema v1 | ✅ | — |
 | 6a | **Fix-up: `@Upsert` and DAO tests** | ✅ | — |
 | 7 | Check-in and sleep domain | ✅ | — |
-| 8 | App shell | 🟡 | icons, sub-screen back arrow / no bottom nav, `KompasSurface`, UI tests |
+| 8 | App shell | ✅ | Help and tour opens the help screen until Task 12 |
 | 9 | Glass / solid | ⬜ | everything |
 | 10 | Today | 🟡 | selected state, header echo, tags, Other sheet, Save bar, Undo fix (I5), state holder (I10) |
 | 11 | Setup | 🟡 | replace the legacy 5-step onboarding with the 3-page setup; ask for POST_NOTIFICATIONS |
@@ -1007,12 +1008,12 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 27 | Quick-rate (optional) | 🟡 | settings control |
 | 28 | Hardening | 🟡 | Scanner, PL review, SQLCipher log target, test matrix, design QA |
 
-**Totals:** 7 done, 19 partial, 2 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done).
+**Totals:** 8 done, 18 partial, 2 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done).
 
-**Next agent:** read this status block, then do **Task 8** only. `docs/DESIGN.md` is the UI source of truth. Leave the encrypted database, scheduler, and notification behaviour alone unless a task checkbox names them. Still open outside the task order: measure SQLCipher open time on a low-end phone and write the number in `docs/spikes/sqlcipher.md`. Checks: `./gradlew :app:testDebugUnitTest :app:lintDebug`. Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
+**Next agent:** read this status block, then do **Task 9** only. `docs/DESIGN.md` is the UI source of truth. Leave the encrypted database, scheduler, and notification behaviour alone unless a task checkbox names them. Still open outside the task order: measure SQLCipher open time on a low-end phone and write the number in `docs/spikes/sqlcipher.md`. Checks: `./gradlew :app:testDebugUnitTest :app:lintDebug`. Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
 
 **Next steps (in this order):**
-1. **Task 8**, then **9 → 10 → 11 → 12**. Task 11 takes over the notification-permission request from 18a.
+1. **Task 9**, then **10 → 11 → 12**. Task 11 takes over the notification-permission request from 18a. Task 12 replaces the Help and tour menu action, which currently opens the help screen.
 2. Then finish **21** (restore UI and a crash-safe swap), **20** (I6), **13, 15, 22, 25, 26**, and the spikes' write-ups (5, 19).
 
 ### Task 1: Project skeleton — ✅ done (build not verified by review)
@@ -1091,14 +1092,16 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 - [x] Undo deletes within 5 s.
 - [x] Unit tests cover every boundary.
 
-### Task 8: App shell: navigation, top bar, menu, bottom nav — 🟡 partial
+### Task 8: App shell: navigation, top bar, menu, bottom nav — ✅ done
 **Goal:** the frame every screen lives in (DESIGN §3.7–§3.9).
 **Files:** `ui/nav/AppNavHost.kt`, `ui/components/KompasTopBar.kt`, `ui/components/KompasNavBar.kt`, `ui/components/KompasMenu.kt`, `ui/components/KompasSheet.kt`, placeholder screens
-- [ ] Bottom nav with **always-visible labels** Today / History / Trends / Meds, active indicator per DESIGN §3.7.
-- [ ] Today top bar with title, date line, last check-in line and a 48 dp overflow menu: Reminders, Notification status, Backup, Settings, Help and tour.
-- [ ] Sub-screens have a back arrow and no bottom nav. The system back behaves correctly.
-- [ ] Bars and the menu draw through a `KompasSurface` placeholder (solid only for now), so Task 9 can switch materials in one place.
-- [ ] UI tests: nav labels present at 200% font, and every target is ≥ 48 dp.
+- [x] Bottom nav with **always-visible labels** Today / History / Trends / Meds, active indicator per DESIGN §3.7.
+- [x] Today top bar with title, date line, last check-in line and a 48 dp overflow menu: Reminders, Notification status, Backup, Settings, Help and tour.
+- [x] Sub-screens have a back arrow and no bottom nav. The system back behaves correctly.
+- [x] Bars and the menu draw through a `KompasSurface` placeholder (solid only for now), so Task 9 can switch materials in one place.
+- [x] UI tests: nav labels present at 200% font, and every target is ≥ 48 dp.
+
+Help and tour opens the existing help screen until Task 12 starts the tour.
 
 ### Task 9: SPIKE + build: glass and solid materials — ⬜ not started
 **Goal:** prove backdrop blur with platform APIs only, then ship `KompasSurface` with glass and solid (DESIGN §2).
