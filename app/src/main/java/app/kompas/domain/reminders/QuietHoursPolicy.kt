@@ -38,13 +38,13 @@ object QuietHoursPolicy {
 
     fun applies(quietHours: QuietHours, date: LocalDate, time: LocalTime): Boolean {
         if (!quietHours.enabled) return false
-        if (!WeekMask.contains(quietHours.daysOfWeekMask, date.dayOfWeek)) {
-            val crosses = quietHours.startLocal.isAfter(quietHours.endLocal)
-            val previous = date.minusDays(1)
-            val fromPreviousEvening = crosses && time.isBefore(quietHours.endLocal) &&
-                WeekMask.contains(quietHours.daysOfWeekMask, previous.dayOfWeek)
-            if (!fromPreviousEvening) return false
+        if (!QuietHoursWindow.contains(time, quietHours.startLocal, quietHours.endLocal)) return false
+        val crossesMidnight = quietHours.startLocal.isAfter(quietHours.endLocal)
+        val windowStarted = if (crossesMidnight && time.isBefore(quietHours.endLocal)) {
+            date.minusDays(1)
+        } else {
+            date
         }
-        return QuietHoursWindow.contains(time, quietHours.startLocal, quietHours.endLocal)
+        return WeekMask.contains(quietHours.daysOfWeekMask, windowStarted.dayOfWeek)
     }
 }

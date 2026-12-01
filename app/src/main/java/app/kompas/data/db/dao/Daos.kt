@@ -243,6 +243,12 @@ interface AlarmDao {
 
     @Query("SELECT * FROM alarm_registration WHERE id = :id")
     suspend fun find(id: String): AlarmRegistrationEntity?
+
+    @Query(
+        "DELETE FROM alarm_registration WHERE state IN ('FIRED', 'CANCELLED') " +
+            "AND COALESCE(firedAtUtc, triggerAtUtc) < :beforeUtc",
+    )
+    suspend fun prune(beforeUtc: Long)
 }
 
 @Dao

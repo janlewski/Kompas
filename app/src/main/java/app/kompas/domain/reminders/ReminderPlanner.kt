@@ -48,7 +48,10 @@ object ReminderPlanner {
                     zone,
                 )
                 if (adjusted != null && adjusted.isAfter(now)) {
-                    candidates += Candidate(adjusted, AlarmItem(AlarmKind.CHECK_IN, reminder.id, silent = false))
+                    candidates += Candidate(
+                        adjusted,
+                        AlarmItem(AlarmKind.CHECK_IN, reminder.id, silent = false, localDate = date),
+                    )
                 }
             }
         }
@@ -79,12 +82,22 @@ object ReminderPlanner {
             .map { (_, group) ->
                 PlannedAlarm(
                     triggerAtUtc = group.minOf { it.instant },
-                    items = group.map { it.item }.distinctBy { it.kind to it.refId },
+                    items = group.map { it.item }.distinctBy { Triple(it.kind, it.refId, it.localDate) },
                 )
             }
     }
 
     fun checkInKey(reminderId: String, date: LocalDate): String = "CHECK_IN|$reminderId|$date"
+
+    /** Check-ins use the reminder's date, not the trigger date after a quiet-hours deferral. */
+    fun firedKey(item: AlarmItem, triggerAt: Instant, zone: ZoneId): String = when (item.kind) {
+        AlarmKind.CHECK_IN -> checkInKey(
+            item.refId,
+            item.localDate ?: triggerAt.atZone(zone).toLocalDate(),
+        )
+        AlarmKind.DOSE -> doseKey(item.refId)
+        AlarmKind.SNOOZE -> snoozeKey(item.refId)
+    }
 
     fun doseKey(occurrenceId: String): String = "DOSE|$occurrenceId"
 

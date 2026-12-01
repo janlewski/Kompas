@@ -133,6 +133,16 @@ class DaoWriteTest {
     }
 
     @Test
+    fun pruneDropsOldFinishedAlarmsOnly() = runBlocking {
+        val alarms = database.alarmDao()
+        alarms.upsert(alarm("old", 1, AlarmState.FIRED).copy(triggerAtUtc = 1L, firedAtUtc = 1L))
+        alarms.upsert(alarm("recent", 2, AlarmState.CANCELLED).copy(triggerAtUtc = 50_000L))
+        alarms.upsert(alarm("live", 3, AlarmState.REGISTERED).copy(triggerAtUtc = 1L))
+        alarms.prune(1_000L)
+        assertEquals(setOf("recent", "live"), alarms.all().map { it.id }.toSet())
+    }
+
+    @Test
     fun aTakenRequestCodeDoesNotReplaceTheOtherAlarm() = runBlocking {
         val alarms = database.alarmDao()
         alarms.upsert(alarm("alarm-1", 7, AlarmState.REGISTERED))

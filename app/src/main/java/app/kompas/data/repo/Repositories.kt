@@ -216,6 +216,10 @@ class AlarmRepository(private val db: suspend () -> AppDatabase) {
     suspend fun find(id: String): AlarmRegistration? = db().alarmDao().find(id)?.toModel()
 
     suspend fun nextRequestCode(): Int = db().alarmDao().maxRequestCode() + 1
+
+    suspend fun pruneFinishedBefore(instant: Instant) {
+        db().alarmDao().prune(instant.toEpochMilli())
+    }
 }
 
 class EpisodeRepository(private val db: suspend () -> AppDatabase) {
@@ -368,7 +372,9 @@ private fun AlarmRegistrationEntity.toModel() = AlarmRegistration(
 private fun List<AlarmItem>.toPayload(): String {
     val array = JSONArray()
     forEach { item ->
-        array.put(JSONObject().put("kind", item.kind.name).put("refId", item.refId).put("silent", item.silent))
+        val obj = JSONObject().put("kind", item.kind.name).put("refId", item.refId).put("silent", item.silent)
+        if (item.localDate != null) obj.put("localDate", item.localDate.toString())
+        array.put(obj)
     }
     return array.toString()
 }
@@ -377,6 +383,7 @@ private fun String.toItems(): List<AlarmItem> {
     val array = JSONArray(this)
     return List(array.length()) { index ->
         val obj = array.getJSONObject(index)
-        AlarmItem(AlarmKind.valueOf(obj.getString("kind")), obj.getString("refId"), obj.optBoolean("silent"))
+        val date = obj.optString("localDate", "").takeIf { it.isNotEmpty() }?.let(LocalDate::parse)
+        AlarmItem(AlarmKind.valueOf(obj.getString("kind")), obj.getString("refId"), obj.optBoolean("silent"), date)
     }
 }

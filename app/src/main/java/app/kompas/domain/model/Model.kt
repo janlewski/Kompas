@@ -199,6 +199,8 @@ data class AlarmItem(
     val kind: AlarmKind,
     val refId: String,
     val silent: Boolean,
+    /** The reminder's own local date. Check-in alarms keep this when quiet hours move the trigger. */
+    val localDate: LocalDate? = null,
 )
 
 data class PlannedAlarm(
