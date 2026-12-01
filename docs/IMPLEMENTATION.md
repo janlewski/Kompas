@@ -2,10 +2,11 @@
 
 > Source of truth for building the MVP. It comes from the plan "Feelings tracker — Android implementation plan" (Grok Bot Page `ba1676c9-615a-466e-8682-88765535cbfe`).
 > Spec language: English. App UI strings: **Polish + English** (EN is the resource fallback, PL is used on Polish devices).
-> Status (2026-12-01): code exists in https://github.com/janlewski/Kompas. Tasks 5a, 6a and 17a are in, apart from a low-end open-time measurement. Next is **Task 18a**. See the **Status** block at the top of §14 and `REVIEW.md`.
+> Status (2026-12-01): code exists in https://github.com/janlewski/Kompas. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. **Next agent: do Task 3 only** (design system, §14). Then 8 → 9 → 10 → 11 → 12. Do not redo the fix-up tasks. See the **Status** block below and `REVIEW.md`.
 > **UI source of truth: `DESIGN.md`** (tokens, materials, components, screens, motion, accessibility, and the PL/EN string table with resource keys). This file owns data, privacy, notifications, crypto, analytics and the task order.
 
 ### Changelog
+- **2026-12-01:** Task 18a. Dose notifications keep Taken, Skipped, and Snooze when the name is hidden. Reminders and the medication add flow show the notification rationale before asking for permission. The confirm screen uses the saved theme and cancels the notification after a dose is recorded.
 - **2026-12-01:** Task 17a. Alarm and action entry points wait until the database is open. `reconcile` and `onFired` share one lock, and request codes are allocated inside it. A deferred check-in keeps the reminder's own date. Quiet hours after midnight belong to the day the window started. Maintenance drops finished alarm rows older than 14 days.
 - **2026-11-30:** Task 6a. Parent writes use `@Upsert` (alarms use update-or-insert with ABORT) so an edit no longer deletes child rows. DAO tests run on plain Room. `MigrationTestHelper` loads schema v1. kotlinx-serialization is aligned to 1.8.1 because that is what Room 2.8.5 uses to read the schema.
 - **2026-11-30:** Task 5a. A failed open is no longer reported as a lost key, the key blob is replaced in place, and starting over takes the delete word plus a second confirmation. Instrumented open tests passed on an API 35 emulator. The low-end open-time number is still missing; see `docs/spikes/sqlcipher.md`.
@@ -17,7 +18,7 @@
 
 ## 0. How to use this with Cursor
 
-1. The repo exists (https://github.com/janlewski/Kompas). Put this file at the **repo root** as `IMPLEMENTATION.md`, put `DESIGN.md` and `REVIEW.md` next to it, and put `.cursor/rules/project.mdc` at the same path inside the repo. Cursor loads it as an always-on project rule. Start with the next task in the §14 Status block (currently **Task 18a**).
+1. The repo exists (https://github.com/janlewski/Kompas). Put this file at the **repo root** as `IMPLEMENTATION.md`, put `DESIGN.md` and `REVIEW.md` next to it, and put `.cursor/rules/project.mdc` at the same path inside the repo. Cursor loads it as an always-on project rule. Start with the next task in the §14 Status block (currently **Task 3**).
 2. Open the repo in Cursor and ask the agent:
    > "Read IMPLEMENTATION.md and do **Task 1** only. Stop when its acceptance criteria pass and show me the diff."
 3. Review the diff, then run the app and tests yourself (`./gradlew test connectedAndroidTest lint`). Tick that task's checkboxes in §14 in your commit.
@@ -993,7 +994,7 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 17 | Alarms and reconcile | 🟡 | instrumented tests; **17a** |
 | 17a | **Fix-up: scheduler entry points and concurrency** | ✅ | — |
 | 18 | Notification actions | 🟡 | double-delivery test; **18a** |
-| 18a | **Fix-up: notification actions and permission** | ⬜ new | I1, I2, confirm activity |
+| 18a | **Fix-up: notification actions and permission** | ✅ | — |
 | 19 | SPIKE export crypto | 🟡 | device round-trip, vector, KDF benchmark, write-up |
 | 20 | Export | 🟡 | passphrase masking, error handling, file name, transaction (I6) |
 | 21 | Import / restore | 🟡 | UI, crash-safe swap + key promotion (C2), round-trip test |
@@ -1005,12 +1006,13 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 27 | Quick-rate (optional) | 🟡 | settings control |
 | 28 | Hardening | 🟡 | Scanner, PL review, SQLCipher log target, test matrix, design QA |
 
-**Totals:** 6 done, 19 partial, 3 not started, plus 4 fix-up tasks (5a partial, 6a and 17a done).
+**Totals:** 6 done, 19 partial, 3 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done).
+
+**Next agent:** read this status block, then do **Task 3** only. The design files to add are listed on that task. `docs/DESIGN.md` is the UI source of truth. Leave the encrypted database, scheduler, and notification behaviour alone unless a task checkbox names them. Still open outside the task order: measure SQLCipher open time on a low-end phone and write the number in `docs/spikes/sqlcipher.md`. Checks: `./gradlew :app:testDebugUnitTest :app:lintDebug`. Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
 
 **Next steps (in this order):**
-1. **18a**: Taken/Skipped without names, the POST_NOTIFICATIONS request, and confirm-activity fixes. 5a is in, except the low-end open-time number in `docs/spikes/sqlcipher.md`.
-2. Then the design track: **3 → 8 → 9 → 10 → 11 → 12**, replacing the matching parts of `ui/KompasApp.kt` and splitting it by feature as you go.
-3. Then finish **21** (restore UI and a crash-safe swap), **20** (I6), **13, 15, 22, 25, 26**, and the spikes' write-ups (5, 19).
+1. **Task 3**, then **8 → 9 → 10 → 11 → 12**. Task 11 takes over the notification-permission request from 18a.
+2. Then finish **21** (restore UI and a crash-safe swap), **20** (I6), **13, 15, 22, 25, 26**, and the spikes' write-ups (5, 19).
 
 ### Task 1: Project skeleton — ✅ done (build not verified by review)
 **Goal:** an empty Compose M3 app that builds, with the version catalog and the DI decision.
@@ -1207,13 +1209,13 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 - [x] Snooze records a SNOOZED event and an alarm, and the occurrence time doesn't move.
 - [ ] `goAsync()` is used, and the notification is updated or cancelled after the action.
 
-### Task 18a (fix-up, 2026-11-26): notification actions and permission — ⬜ new
+### Task 18a (fix-up, 2026-11-26): notification actions and permission — ✅ done
 **Goal:** reminders can actually be seen and answered on a fresh install (REVIEW I1, I2).
 **Files:** `platform/notify/NotificationFactory.kt`, `ui/confirm/DoseConfirmActivity.kt`, `ui/reminders/*` (until Task 11 lands), strings
-- [ ] Dose notifications always offer Taken / Skipped / Snooze. Only the *title/text* changes when names are hidden ("Time for your medication").
-- [ ] `POST_NOTIFICATIONS` (API 33+) is requested with the §6 rationale shown first: from the Reminders screen and the Medications add flow now, and from Setup page 3 once Task 11 lands. A denial shows the snackbar with the fix intent. Status reflects it.
-- [ ] `DoseConfirmActivity` awaits `ensureOpen()`, cancels the notification after recording, and uses the user's theme preference.
-- [ ] Unit/instrumented test: with names hidden, the notification has 3 actions and no medication name in any extra.
+- [x] Dose notifications always offer Taken / Skipped / Snooze. Only the *title/text* changes when names are hidden ("Time for your medication").
+- [x] `POST_NOTIFICATIONS` (API 33+) is requested with the §6 rationale shown first: from the Reminders screen and the Medications add flow now, and from Setup page 3 once Task 11 lands. A denial shows the snackbar with the fix intent. Status reflects it.
+- [x] `DoseConfirmActivity` awaits `ensureOpen()`, cancels the notification after recording, and uses the user's theme preference.
+- [x] Unit/instrumented test: with names hidden, the notification has 3 actions and no medication name in any extra.
 
 ### Task 19: SPIKE: export crypto binding — 🟡 partial
 **Goal:** choose and verify the libsodium binding (§7.6).
