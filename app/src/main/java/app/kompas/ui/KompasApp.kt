@@ -103,6 +103,7 @@ import app.kompas.platform.notify.Channels
 import app.kompas.ui.components.RatingRow
 import app.kompas.ui.components.TileCard
 import app.kompas.ui.keyloss.DatabaseProblemScreen
+import app.kompas.ui.notify.NotificationPermissionPrompt
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
@@ -577,6 +578,7 @@ private fun MedsScreen(container: AppContainer) {
         OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.field_name)) }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.field_dose)) }, modifier = Modifier.fillMaxWidth())
         Text(stringResource(R.string.med_disclaimer))
+        NotificationPermissionPrompt(container)
         error?.let { Text(it) }
         Button(onClick = {
             scope.launch {
@@ -647,6 +649,7 @@ private fun RemindersScreen(container: AppContainer) {
             Text(stringResource(R.string.quiet_hours))
         }
         Text(stringResource(R.string.show_names_body))
+        NotificationPermissionPrompt(container)
         Button(onClick = { container.notifications.postTest(Channels.CHECKIN) }) { Text(stringResource(R.string.test_notification)) }
     }
 }
