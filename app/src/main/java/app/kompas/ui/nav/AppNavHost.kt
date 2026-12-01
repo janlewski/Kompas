@@ -88,7 +88,15 @@ fun AppNavHost(
     val topPad = with(density) { topPx.toDp() }
     val bottomPad = if (destination.tab) with(density) { bottomPx.toDp() } else 0.dp
     val glass = LocalKompasMaterial.current == KompasMaterial.Glass
-    CompositionLocalProvider(LocalKompasBackdrop provides backdrop) {
+    val chrome = ShellChrome(
+        top = topPad,
+        bottom = if (destination.tab) bottomPad else 0.dp,
+        contentUnderBars = glass && destination == AppDestination.Today,
+    )
+    CompositionLocalProvider(
+        LocalKompasBackdrop provides backdrop,
+        LocalShellChrome provides chrome,
+    ) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
             Box(
                 Modifier
@@ -109,7 +117,10 @@ fun AppNavHost(
                 NavHost(
                     navController = navController,
                     startDestination = AppDestination.Today.route,
-                    modifier = Modifier.padding(top = topPad, bottom = bottomPad),
+                    modifier = Modifier.padding(
+                        top = if (chrome.contentUnderBars) 0.dp else topPad,
+                        bottom = if (chrome.contentUnderBars) 0.dp else bottomPad,
+                    ),
                 ) {
                     composable(AppDestination.Today.route) { today() }
                     composable(AppDestination.History.route) { history() }

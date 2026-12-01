@@ -37,7 +37,7 @@ fun RatingChoice(
     modifier: Modifier = Modifier,
 ) {
     require(position in 1..5)
-    val description = stringResource(R.string.rating_choice_semantics, label, position)
+    val description = stringResource(R.string.a11y_rating_choice, label, position)
     val scheme = MaterialTheme.colorScheme
     val container = if (selected) scheme.primary else scheme.surfaceContainerHighest
     val content = if (selected) scheme.onPrimary else scheme.onSurface

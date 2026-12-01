@@ -1,10 +1,8 @@
 package app.kompas.ui
 
-import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -54,45 +51,32 @@ import app.kompas.domain.analytics.SpearmanResult
 import app.kompas.domain.analytics.TileKind
 import app.kompas.domain.analytics.WeeklySummary
 import app.kompas.domain.analytics.WeekRelation
-import app.kompas.domain.checkin.CheckInDraft
-import app.kompas.domain.checkin.CheckInProblem
-import app.kompas.domain.checkin.SaveCheckInResult
-import app.kompas.domain.checkin.SaveSleepResult
 import app.kompas.domain.medication.DoseOutcomeResolver
 import app.kompas.domain.medication.OccurrenceGenerator
 import app.kompas.domain.medication.ScheduleRules
 import app.kompas.domain.medication.WeekMask
 import app.kompas.domain.model.AgeBand
-import app.kompas.domain.model.AlarmMode
 import app.kompas.domain.model.AppLanguage
 import app.kompas.domain.model.CheckInQuietBehavior
 import app.kompas.domain.model.CheckInReminder
-import app.kompas.domain.model.CheckInSource
-import app.kompas.domain.model.DoseOutcomeKind
-import app.kompas.domain.model.DoseSource
-import app.kompas.domain.model.DoseStatus
 import app.kompas.domain.model.MedImportance
 import app.kompas.domain.model.MedicationQuietBehavior
-import app.kompas.domain.model.QuickRateDimension
-import app.kompas.domain.model.SCALE_VERSION
 import app.kompas.domain.model.ScheduleKind
 import app.kompas.domain.model.ScheduleVersion
-import app.kompas.domain.model.SleepSource
-import app.kompas.domain.model.SymptomTag
 import app.kompas.domain.model.ThemePref
 import app.kompas.domain.model.ZonePolicy
 import app.kompas.export.BackupService
 import app.kompas.export.OpenedBackup
 import app.kompas.platform.notify.Channels
-import app.kompas.ui.components.RatingRow
-import app.kompas.ui.components.TileCard
 import app.kompas.ui.keyloss.DatabaseProblemScreen
 import app.kompas.ui.nav.AppNavHost
 import app.kompas.ui.nav.CheckInLine
+import app.kompas.ui.nav.JUST_NOW_SECONDS
 import app.kompas.ui.nav.checkInLine
 import app.kompas.ui.notify.NotificationPermissionPrompt
+import app.kompas.ui.today.TodayRoute
+import app.kompas.ui.today.rememberZonedNow
 import kotlinx.coroutines.launch
-import java.time.Duration
 import java.time.Instant
 import java.util.Locale
 import java.time.LocalDate
@@ -129,10 +113,6 @@ private fun Shell(container: AppContainer) {
     val zone = container.zones.zoneId()
     val localeList = LocalConfiguration.current.locales
     val locale = if (localeList.isEmpty) Locale.US else localeList[0]
-    val today = container.clock.instant().atZone(zone).toLocalDate()
-    val dateLine = remember(today, locale) {
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(today)
-    }
     var recordedAt by remember { mutableStateOf<Instant?>(null) }
     var checkInsLoaded by remember { mutableStateOf(false) }
     LaunchedEffect(container) {
@@ -141,10 +121,16 @@ private fun Shell(container: AppContainer) {
             checkInsLoaded = true
         }
     }
+    val now = rememberZonedNow(
+        clock = container.clock,
+        zone = zone,
+        alsoAt = recordedAt?.plusSeconds(JUST_NOW_SECONDS),
+    )
+    val dateLine = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(now.toLocalDate())
     val checkInText = if (!checkInsLoaded) {
         ""
     } else {
-        when (val line = checkInLine(recordedAt, container.clock.instant(), zone, locale)) {
+        when (val line = checkInLine(recordedAt, now.toInstant(), zone, locale)) {
             CheckInLine.None -> stringResource(R.string.today_last_checkin_none)
             CheckInLine.JustNow -> stringResource(R.string.today_last_checkin_now)
             is CheckInLine.At -> stringResource(R.string.today_last_checkin, line.label)
@@ -153,7 +139,7 @@ private fun Shell(container: AppContainer) {
     AppNavHost(
         dateLine = dateLine,
         checkInLine = checkInText,
-        today = { HomeScreen(container) },
+        today = { TodayRoute(container) },
         history = { HistoryScreen(container) },
         trends = { TrendsScreen(container) },
         meds = { MedsScreen(container) },
@@ -220,181 +206,6 @@ private fun ageLabel(band: AgeBand): Int = when (band) {
     AgeBand.UNSPECIFIED -> R.string.age_unspecified
 }
 
-@Composable
-private fun HomeScreen(container: AppContainer) {
-    val scope = rememberCoroutineScope()
-    val snackbar = remember { SnackbarHostState() }
-    val context = LocalContext.current
-    var stress by remember { mutableStateOf<Int?>(null) }
-    var physical by remember { mutableStateOf<Int?>(null) }
-    var mental by remember { mutableStateOf<Int?>(null) }
-    var stressTouched by remember { mutableStateOf(false) }
-    var physicalTouched by remember { mutableStateOf(false) }
-    var mentalTouched by remember { mutableStateOf(false) }
-    var sleepMinutes by remember { mutableStateOf<Int?>(null) }
-    var sleepSource by remember { mutableStateOf(SleepSource.MANUAL) }
-    var note by remember { mutableStateOf("") }
-    var pain by remember { mutableStateOf<Int?>(null) }
-    var notesOpen by remember { mutableStateOf(false) }
-    var banner by remember { mutableStateOf<String?>(null) }
-    var yesterday by remember { mutableStateOf<Int?>(null) }
-    var presets by remember { mutableStateOf(listOf(360, 420, 480, 540)) }
-    var mask by remember { mutableIntStateOf(31) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var warning by remember { mutableStateOf(false) }
-    var reusedId by remember { mutableStateOf<String?>(null) }
-    val zone = container.zones.zoneId()
-    val today = container.clock.instant().atZone(zone).toLocalDate()
-    val savedText = stringResource(R.string.saved)
-    val undoText = stringResource(R.string.action_undo)
-    val emptyText = stringResource(R.string.error_empty)
-    val rangeText = stringResource(R.string.error_range)
-    val noteText = stringResource(R.string.error_note)
-    val futureText = stringResource(R.string.error_future)
-    val pastText = stringResource(R.string.error_past)
-    val stressLabels = listOf(
-        stringResource(R.string.stress_1), stringResource(R.string.stress_2), stringResource(R.string.stress_3),
-        stringResource(R.string.stress_4), stringResource(R.string.stress_5),
-    )
-    val feelingLabels = listOf(
-        stringResource(R.string.feeling_1), stringResource(R.string.feeling_2), stringResource(R.string.feeling_3),
-        stringResource(R.string.feeling_4), stringResource(R.string.feeling_5),
-    )
-    val stressTile = stringResource(R.string.tile_stress)
-    val physicalTile = stringResource(R.string.tile_physical)
-    val mentalTile = stringResource(R.string.tile_mental)
-    LaunchedEffect(Unit) {
-        val settings = container.settings.get()
-        presets = settings.sleepPresetMinutes
-        mask = settings.enabledTilesMask
-        val latest = container.checkIns.latest()
-        if (settings.sameAsLastEnabled && latest != null &&
-            Duration.between(latest.recordedAtUtc, container.clock.instant()) <= java.time.Duration.ofDays(7)
-        ) {
-            stress = latest.stress
-            physical = latest.physical
-            mental = latest.mental
-            reusedId = latest.id
-            banner = latest.experiencedAtUtc.atZone(zone).toLocalTime().toString()
-        }
-        yesterday = container.sleep.find(today.minusDays(1))?.durationMinutes
-    }
-    Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.today_label, today.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))))
-            Text(stringResource(R.string.last_check_in_none))
-            if (banner != null) Text(stringResource(R.string.same_as_last, banner!!))
-            if (mask and 1 != 0) {
-                TileCard(stringResource(R.string.tile_sleep)) {
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        presets.forEach { minutes ->
-                            FilterChip(selected = sleepMinutes == minutes, onClick = {
-                                sleepMinutes = minutes
-                                sleepSource = SleepSource.MANUAL
-                            }, label = { Text(stringResource(R.string.duration_hm, minutes / 60, minutes % 60)) })
-                        }
-                    }
-                    yesterday?.let { previous ->
-                        TextButton(onClick = {
-                            sleepMinutes = previous
-                            sleepSource = SleepSource.REUSED_CONFIRMED
-                        }) {
-                            Text(stringResource(R.string.sleep_same, stringResource(R.string.duration_hm, previous / 60, previous % 60)))
-                        }
-                    }
-                    if (warning) Text(stringResource(R.string.sleep_warning))
-                }
-            }
-            if (mask and 2 != 0) TileCard(stringResource(R.string.tile_stress)) {
-                RatingRow(stressLabels, stressLabels.mapIndexed { index, label -> stringResource(R.string.rating_semantics, stressTile, label, index + 1) }, stress) {
-                    stress = it
-                    stressTouched = true
-                }
-            }
-            if (mask and 4 != 0) TileCard(stringResource(R.string.tile_physical)) {
-                RatingRow(feelingLabels, feelingLabels.mapIndexed { index, label -> stringResource(R.string.rating_semantics, physicalTile, label, index + 1) }, physical) {
-                    physical = it
-                    physicalTouched = true
-                }
-            }
-            if (mask and 8 != 0) TileCard(stringResource(R.string.tile_mental)) {
-                RatingRow(feelingLabels, feelingLabels.mapIndexed { index, label -> stringResource(R.string.rating_semantics, mentalTile, label, index + 1) }, mental) {
-                    mental = it
-                    mentalTouched = true
-                }
-            }
-            if (mask and 16 != 0) {
-                TextButton(onClick = { notesOpen = !notesOpen }) { Text(stringResource(R.string.tile_notes)) }
-                if (notesOpen) {
-                    OutlinedTextField(note, { if (it.length <= 2000) note = it }, label = { Text(stringResource(R.string.notes_hint)) }, modifier = Modifier.fillMaxWidth())
-                    if (note.length >= 1800) Text(stringResource(R.string.note_counter, note.length, 2000))
-                    Text(stringResource(R.string.pain_label))
-                    Row(Modifier.horizontalScroll(rememberScrollState())) {
-                        (0..10).forEach { value ->
-                            FilterChip(selected = pain == value, onClick = { pain = if (pain == value) null else value }, label = { Text(value.toString()) })
-                        }
-                    }
-                }
-            }
-            error?.let { Text(it) }
-            val canSave = stress != null || physical != null || mental != null || sleepMinutes != null || note.isNotBlank() || pain != null
-            Button(onClick = {
-                scope.launch {
-                    error = null
-                    warning = false
-                    val now = container.clock.instant()
-                    if (sleepMinutes != null) {
-                        when (val sleepResult = container.saveSleep.save(today, sleepMinutes!!, sleepSource, zone)) {
-                            is SaveSleepResult.Invalid -> error = rangeText
-                            is SaveSleepResult.Saved -> warning = sleepResult.warning != null
-                        }
-                    }
-                    if (stress != null || physical != null || mental != null || note.isNotBlank() || pain != null) {
-                        val latest = reusedId?.let { container.checkIns.find(it) }
-                        val result = container.saveCheckIn.save(
-                            CheckInDraft(
-                                experiencedAt = now, zoneId = zone, stress = stress, stressTouched = stressTouched,
-                                physical = physical, physicalTouched = physicalTouched, mental = mental,
-                                mentalTouched = mentalTouched, note = note.ifBlank { null }, painIntensity = pain,
-                                tagIds = emptyList(), reusedFrom = latest, source = CheckInSource.APP, promptAlarmId = null,
-                            ),
-                        )
-                        when (result) {
-                            is SaveCheckInResult.Invalid -> error = problemText(result.problems.first(), emptyText, rangeText, noteText, futureText, pastText)
-                            is SaveCheckInResult.Saved -> {
-                                val savedAt = result.checkIn.recordedAtUtc
-                                val id = result.checkIn.id
-                                snackbar.showSnackbar(savedText, undoText).let { outcome ->
-                                    if (outcome == androidx.compose.material3.SnackbarResult.ActionPerformed) {
-                                        container.saveCheckIn.undo(id, savedAt)
-                                    }
-                                }
-                                stress = null; physical = null; mental = null; note = ""; pain = null
-                                stressTouched = false; physicalTouched = false; mentalTouched = false
-                                banner = null; reusedId = null
-                            }
-                        }
-                    }
-                }
-            }, enabled = canSave, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.action_save))
-            }
-            Text(
-                if (DateFormat.is24HourFormat(context)) stringResource(R.string.change_time) else stringResource(R.string.change_time),
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-    }
-}
-
-private fun problemText(problem: CheckInProblem, empty: String, range: String, note: String, future: String, past: String): String =
-    when (problem) {
-        CheckInProblem.EMPTY -> empty
-        CheckInProblem.RATING_OUT_OF_RANGE, CheckInProblem.PAIN_OUT_OF_RANGE -> range
-        CheckInProblem.NOTE_TOO_LONG -> note
-        CheckInProblem.TIME_IN_FUTURE -> future
-        CheckInProblem.TIME_TOO_OLD -> past
-    }
 
 @Composable
 private fun HistoryScreen(container: AppContainer) {

@@ -4,7 +4,7 @@
 > Derived from the approved Page "Kompas UI mockups" (Grok Bot Page `25e9349d-0ede-4d71-ad2f-ab47c49cf1c7`).
 > Product name: **Kompas**. Platform: Android, Jetpack Compose, Material 3. Languages: EN (resource fallback) and PL.
 > **Polish strings in §10 are a DRAFT and need a native-speaker review before release.**
-> **Implementation status (2026-12-01):** Task 3 landed the §1 tokens. Wallpaper colour is off unless `KompasTheme(dynamicColor = true)`, and the launcher background is `#4C56C3`. Task 8 landed the shell. Task 9 draws glass or solid from one `KompasSurface`; the low-end and mid-range frame times are still unmeasured. Today, setup and the tour are still later tasks (IMPLEMENTATION §14: 10–12, 25, 26). String keys are still the v1 set, renamed to §10 as each screen is rebuilt (IMPLEMENTATION §16.2 item 4), except keys added for the rating choice and the shell. See `REVIEW.md` I9.
+> **Implementation status (2026-12-01):** Task 3 landed the §1 tokens. Wallpaper colour is off unless `KompasTheme(dynamicColor = true)`, and the launcher background is `#4C56C3`. Task 8 landed the shell. Task 9 draws glass or solid from one `KompasSurface`; the low-end and mid-range frame times are still unmeasured. Task 10 landed Today (§3.2–§3.6, §6.1). Setup and the tour are still later tasks (IMPLEMENTATION §14: 11–12, 25, 26). String keys are still the v1 set, renamed to §10 as each screen is rebuilt (IMPLEMENTATION §16.2 item 4), except keys added for the rating choice, the shell and Today. See `REVIEW.md` I9.
 
 ## 0. Ground rules
 

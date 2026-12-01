@@ -51,8 +51,8 @@ class SaveCheckInUseCase(
         return SaveCheckInResult.Saved(assembled)
     }
 
-    suspend fun undo(id: String, savedAt: java.time.Instant): Boolean {
-        if (!CheckInRules.canUndo(savedAt, clock)) return false
+    suspend fun undo(id: String, savedAt: java.time.Instant, heldOpen: Boolean = false): Boolean {
+        if (!CheckInRules.canUndo(savedAt, clock, heldOpen)) return false
         return store.delete(id)
     }
 }
@@ -89,5 +89,23 @@ class SaveSleepUseCase(
         )
         store.upsert(record)
         return SaveSleepResult.Saved(record, CheckInRules.sleepWarning(minutes))
+    }
+
+    /**
+     * Undoes the sleep row written by one check-in tap.
+     * A new row is deleted. A row that replaced an earlier one is put back.
+     * [savedAt] is the instant of that tap, so the same 5 s window as a check-in applies.
+     */
+    suspend fun undo(savedId: String, previous: SleepRecord?, savedAt: java.time.Instant, heldOpen: Boolean = false): Boolean {
+        if (!CheckInRules.canUndo(savedAt, clock, heldOpen)) return false
+        if (previous == null) {
+            store.delete(savedId)
+        } else if (previous.id != savedId) {
+            store.delete(savedId)
+            store.upsert(previous)
+        } else {
+            store.upsert(previous)
+        }
+        return true
     }
 }

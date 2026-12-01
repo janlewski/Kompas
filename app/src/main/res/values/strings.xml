@@ -63,7 +63,7 @@
     <string name="tile_physical">Physical feeling</string>
     <string name="tile_mental">Mental feeling</string>
     <string name="tile_notes">Extra notes</string>
-    <string name="sleep_other">Other…</string>
+    <string name="sleep_other">Other</string>
     <string name="sleep_same">Same as yesterday: %1$s?</string>
     <string name="sleep_warning">Is this right?</string>
     <string name="duration_hm">%1$d h %2$d min</string>
@@ -79,7 +79,7 @@
     <string name="feeling_3">OK</string>
     <string name="feeling_4">Good</string>
     <string name="feeling_5">Very good</string>
-    <string name="notes_hint">Notes</string>
+    <string name="notes_hint">Optional: text, pain, symptoms</string>
     <string name="note_counter">%1$d / %2$d</string>
     <string name="pain_label">Pain 0–10</string>
     <string name="add_tag">Add tag</string>
@@ -277,5 +277,57 @@
     <plurals name="minutes_ago">
         <item quantity="one">%d minute ago</item>
         <item quantity="other">%d minutes ago</item>
+    </plurals>
+    <string name="sleep_title">Sleep amount</string>
+    <string name="sleep_last_night">Last night</string>
+    <string name="sleep_hours_chip">%1$d h</string>
+    <string name="sleep_duration_hm">%1$d h %2$d min</string>
+    <string name="sleep_minutes_chip">%1$d min</string>
+    <string name="sleep_same_as_yesterday">Same as yesterday: %1$s</string>
+    <string name="sleep_reused">%1$s, from yesterday</string>
+    <string name="sleep_add">+ Add sleep</string>
+    <string name="sleep_summary">Sleep · %1$s</string>
+    <string name="today_how_do_you_feel">How do you feel?</string>
+    <string name="today_same_as_last">Same as last time</string>
+    <string name="today_copied_banner">Copied from %1$s. Change anything that\'s different.</string>
+    <string name="label_stress">Stress</string>
+    <string name="label_physical">Physical feeling</string>
+    <string name="label_mental">Mental feeling</string>
+    <string name="rating_stress_1">None</string>
+    <string name="rating_stress_2">Low</string>
+    <string name="rating_stress_3">Moderate</string>
+    <string name="rating_stress_4">High</string>
+    <string name="rating_stress_5">Very high</string>
+    <string name="rating_feel_1">Very poor</string>
+    <string name="rating_feel_2">Poor</string>
+    <string name="rating_feel_3">OK</string>
+    <string name="rating_feel_4">Good</string>
+    <string name="rating_feel_5">Very good</string>
+    <string name="rating_echo_empty">–</string>
+    <string name="notes_title">Notes</string>
+    <string name="notes_placeholder">Anything else?</string>
+    <string name="notes_pain">Pain 0–10</string>
+    <string name="notes_pain_ends">0 = no pain, 10 = worst imaginable</string>
+    <string name="notes_symptoms">Symptoms</string>
+    <string name="notes_add_tag">+ Add</string>
+    <string name="tag_headache">Headache</string>
+    <string name="tag_fever">Fever</string>
+    <string name="tag_cough">Cough</string>
+    <string name="tag_sore_throat">Sore throat</string>
+    <string name="tag_nausea">Nausea</string>
+    <string name="tag_stomach_ache">Stomach ache</string>
+    <string name="tag_tiredness">Tiredness</string>
+    <string name="tag_runny_nose">Runny nose</string>
+    <string name="save_disabled_hint">Pick something first</string>
+    <string name="saved_snackbar">Check-in saved</string>
+    <string name="error_save_failed">Couldn\'t save. Your entry is still here.</string>
+    <string name="a11y_rating_choice">%1$s, %2$d of 5</string>
+    <string name="a11y_rating_row">%1$s, %2$s</string>
+    <string name="a11y_save_disabled">Save, unavailable. Pick something first.</string>
+    <string name="a11y_notes_collapsed">Notes, collapsed</string>
+    <string name="a11y_notes_expanded">Notes, expanded</string>
+    <plurals name="a11y_sleep_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
     </plurals>
 </resources>
