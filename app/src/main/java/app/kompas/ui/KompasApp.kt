@@ -656,6 +656,7 @@ private fun StatusScreen(container: AppContainer) {
     val context = LocalContext.current
     var late by remember { mutableStateOf<Long?>(null) }
     val rows = container.statusRows()
+    val failures by container.backgroundFailures.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { late = container.lateMinutes() }
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEach { row ->
@@ -670,6 +671,7 @@ private fun StatusScreen(container: AppContainer) {
             }
         }
         late?.let { Text(stringResource(R.string.status_late, it)) }
+        if (failures > 0) Text(stringResource(R.string.status_background_failures, failures))
         Text(stringResource(R.string.status_honest))
         Text(stringResource(R.string.status_force_stop))
         Text(stringResource(R.string.status_doze))

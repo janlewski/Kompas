@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.kompas.App
 import app.kompas.R
+import app.kompas.core.result.AppResult
 import app.kompas.domain.model.DoseSource
 import app.kompas.domain.model.DoseStatus
 import app.kompas.platform.notify.NotificationFactory
@@ -41,6 +42,7 @@ class DoseConfirmActivity : ComponentActivity() {
                     Text(stringResource(R.string.confirm_body))
                     Button(onClick = {
                         scope.launch {
+                            if (container.ensureOpen() !is AppResult.Ok) return@launch
                             val status = if (action == NotificationFactory.ACTION_TAKEN) {
                                 DoseStatus.TAKEN
                             } else {

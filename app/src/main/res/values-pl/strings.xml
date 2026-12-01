@@ -197,6 +197,7 @@
     <string name="mode_approximate">Przybliżone (może przyjść około 10 min później albo więcej)</string>
     <string name="status_force_stop">Wymuszone zatrzymanie aplikacji kasuje przypomnienia do ponownego otwarcia.</string>
     <string name="status_doze">Gdy telefon jest uśpiony, alarmy mogą być grupowane i opóźniane.</string>
+    <string name="status_background_failures">Nieudane zadania w tle: %1$d</string>
     <string name="backup_export">Eksport</string>
     <string name="backup_import">Import</string>
     <string name="passphrase">Hasło</string>

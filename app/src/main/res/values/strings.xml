@@ -197,6 +197,7 @@
     <string name="mode_approximate">Approximate (may arrive about 10 min or more late)</string>
     <string name="status_force_stop">Force-stopping the app cancels reminders until you open it again.</string>
     <string name="status_doze">While the phone is idle, alarms can be grouped and delayed.</string>
+    <string name="status_background_failures">Background tasks failed: %1$d</string>
     <string name="backup_export">Export</string>
     <string name="backup_import">Import</string>
     <string name="passphrase">Passphrase</string>

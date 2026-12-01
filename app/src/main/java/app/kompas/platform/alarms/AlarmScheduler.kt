@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.database.sqlite.SQLiteConstraintException
 import android.os.Build
 import app.kompas.core.time.ZoneProvider
 import app.kompas.data.repo.AlarmRepository
@@ -22,6 +23,8 @@ import app.kompas.domain.model.MedImportance
 import app.kompas.domain.reminders.ReminderPlanner
 import app.kompas.domain.reminders.SnoozeAlarm
 import app.kompas.platform.notify.NotificationFactory
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Clock
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -37,7 +40,17 @@ class AlarmScheduler(
     private val clock: Clock,
     private val zones: ZoneProvider,
 ) {
-    suspend fun reconcile(@Suppress("UNUSED_PARAMETER") reason: String) {
+    private val gate = Mutex()
+
+    suspend fun reconcile(reason: String) {
+        gate.withLock { reconcileLocked(reason) }
+    }
+
+    suspend fun onFired(registrationId: String?) {
+        gate.withLock { onFiredLocked(registrationId) }
+    }
+
+    private suspend fun reconcileLocked(@Suppress("UNUSED_PARAMETER") reason: String) {
         val zone = zones.zoneId()
         val today = clock.instant().atZone(zone).toLocalDate()
         medications.regenerateAll(today, zone)
@@ -56,13 +69,10 @@ class AlarmScheduler(
         val fired = alarms.all().filter { it.state == AlarmState.FIRED }
         val firedKeys = fired.flatMap { registration ->
             registration.items.map { item ->
-                when (item.kind) {
-                    AlarmKind.CHECK_IN -> ReminderPlanner.checkInKey(
-                        item.refId,
-                        Instant.ofEpochMilli(registration.triggerAtUtc.toEpochMilli()).atZone(zone).toLocalDate(),
-                    )
-                    AlarmKind.DOSE -> ReminderPlanner.doseKey(item.refId)
-                    AlarmKind.SNOOZE -> ReminderPlanner.snoozeKey(registration.id)
+                if (item.kind == AlarmKind.SNOOZE) {
+                    ReminderPlanner.snoozeKey(registration.id)
+                } else {
+                    ReminderPlanner.firedKey(item, registration.triggerAtUtc, zone)
                 }
             }
         }.toSet()
@@ -98,6 +108,18 @@ class AlarmScheduler(
         val exactAllowed = canScheduleExact()
         var requestCode = alarms.nextRequestCode()
         planned.forEach { alarm ->
+            requestCode = scheduleOne(alarm, generation, exactAllowed, requestCode)
+        }
+    }
+
+    private suspend fun scheduleOne(
+        alarm: app.kompas.domain.model.PlannedAlarm,
+        generation: Long,
+        exactAllowed: Boolean,
+        startCode: Int,
+    ): Int {
+        var requestCode = startCode
+        repeat(4) {
             val containsMedication = alarm.items.any { it.kind != AlarmKind.CHECK_IN }
             val mode = if (containsMedication && exactAllowed) AlarmMode.EXACT else AlarmMode.APPROXIMATE_WINDOW
             val id = UUID.randomUUID().toString()
@@ -111,28 +133,42 @@ class AlarmScheduler(
                 state = AlarmState.REGISTERED,
                 firedAtUtc = null,
             )
-            val intent = pending(requestCode, id, PendingIntent.FLAG_UPDATE_CURRENT)
-            if (intent != null) {
-                val trigger = alarm.triggerAtUtc.toEpochMilli()
-                val scheduled = runCatching {
-                    if (mode == AlarmMode.EXACT) {
-                        alarmManager().setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, intent)
-                    } else {
-                        alarmManager().setWindow(AlarmManager.RTC_WAKEUP, trigger, WINDOW_MS, intent)
-                    }
-                }
-                if (scheduled.isFailure && mode == AlarmMode.EXACT) {
+            val intent = pending(requestCode, id, PendingIntent.FLAG_UPDATE_CURRENT) ?: return requestCode + 1
+            val trigger = alarm.triggerAtUtc.toEpochMilli()
+            val scheduled = runCatching {
+                if (mode == AlarmMode.EXACT) {
+                    alarmManager().setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, intent)
+                } else {
                     alarmManager().setWindow(AlarmManager.RTC_WAKEUP, trigger, WINDOW_MS, intent)
-                    alarms.save(registration.copy(mode = AlarmMode.APPROXIMATE_WINDOW))
-                } else if (scheduled.isSuccess) {
-                    alarms.save(registration)
                 }
             }
-            requestCode += 1
+            val stored = if (scheduled.isFailure && mode == AlarmMode.EXACT) {
+                alarmManager().setWindow(AlarmManager.RTC_WAKEUP, trigger, WINDOW_MS, intent)
+                registration.copy(mode = AlarmMode.APPROXIMATE_WINDOW)
+            } else if (scheduled.isSuccess) {
+                registration
+            } else {
+                null
+            }
+            if (stored != null) {
+                try {
+                    alarms.save(stored)
+                    return requestCode + 1
+                } catch (thrown: Exception) {
+                    if (!isRequestCodeTaken(thrown)) throw thrown
+                    alarmManager().cancel(intent)
+                    intent.cancel()
+                    requestCode = alarms.nextRequestCode()
+                }
+            }
         }
+        return requestCode
     }
 
-    suspend fun onFired(registrationId: String?) {
+    private fun isRequestCodeTaken(thrown: Exception): Boolean =
+        generateSequence<Throwable>(thrown) { it.cause }.any { it is SQLiteConstraintException }
+
+    private suspend fun onFiredLocked(registrationId: String?) {
         if (registrationId == null) return
         val registration = alarms.find(registrationId) ?: return
         val settings = settingsRepo.get()
@@ -159,7 +195,7 @@ class AlarmScheduler(
             snoozeMinutes = settings.medSnoozeMinutes,
             quickRate = settings.quickRateDimension,
         )
-        reconcile("fired")
+        reconcileLocked("fired")
     }
 
     fun pendingExists(requestCode: Int, registrationId: String): Boolean =
