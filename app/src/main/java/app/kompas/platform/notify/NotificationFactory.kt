@@ -50,6 +50,25 @@ class NotificationFactory(private val context: Context) {
         manager().notify(group.hashCode(), summary)
     }
 
+    /** Builds one child without posting it, so tests can inspect actions and extras. */
+    internal fun buildItem(
+        item: AlarmItem,
+        medications: Map<String, Medication>,
+        occurrences: Map<String, DoseOccurrence>,
+        showNames: Boolean,
+        snoozeMinutes: Int,
+    ): android.app.Notification = child(
+        item = item,
+        group = "test",
+        grouped = false,
+        medications = medications,
+        occurrences = occurrences,
+        importanceByOccurrence = emptyMap(),
+        showNames = showNames,
+        snoozeMinutes = snoozeMinutes,
+        quickRate = QuickRateDimension.OFF,
+    )
+
     fun postStatus(textRes: Int) {
         Channels.ensure(context, includeImportant = false)
         val notification = base(Channels.STATUS)
@@ -97,14 +116,19 @@ class NotificationFactory(private val context: Context) {
             AlarmKind.DOSE, AlarmKind.SNOOZE -> {
                 val occurrence = occurrences[item.refId]
                 val medication = occurrence?.let { medications[it.medicationId] }
+                val medicationId = medication?.id ?: occurrence?.medicationId
                 if (showNames && medication != null) {
                     builder.setContentTitle(medication.name)
-                        .setContentText(occurrence.plannedDoseAmount.orEmpty())
-                    builder.addAction(doseAction(item, medication.id, occurrence.id, ACTION_TAKEN, R.string.action_taken))
-                    builder.addAction(doseAction(item, medication.id, occurrence.id, ACTION_SKIPPED, R.string.action_skipped))
+                    val amount = occurrence.plannedDoseAmount
+                    if (!amount.isNullOrBlank()) builder.setContentText(amount)
                 } else {
                     builder.setContentTitle(context.getString(R.string.notif_med_hidden_title))
                         .setContentText(context.getString(R.string.notif_med_hidden_body))
+                }
+                if (medicationId != null) {
+                    val occurrenceId = occurrence?.id ?: item.refId
+                    builder.addAction(doseAction(item, medicationId, occurrenceId, ACTION_TAKEN, R.string.action_taken))
+                    builder.addAction(doseAction(item, medicationId, occurrenceId, ACTION_SKIPPED, R.string.action_skipped))
                 }
                 builder.addAction(snoozeAction(item, snoozeMinutes, context.getString(R.string.action_snooze)))
             }

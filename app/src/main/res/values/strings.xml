@@ -253,8 +253,9 @@
     <string name="notif_checkin_title">Check-in reminder</string>
     <string name="notif_checkin_body">A moment to note how you feel.</string>
     <string name="notif_snooze_15">Snooze 15 min</string>
-    <string name="notif_med_hidden_title">Medication reminder</string>
-    <string name="notif_med_hidden_body">Open the app to see the details.</string>
+    <string name="notif_med_hidden_title">Time for your medication</string>
+    <string name="notif_med_hidden_body">The name stays off this notification.</string>
+    <string name="notif_allow">Allow notifications</string>
     <string name="notif_summary_title">Reminders</string>
     <string name="notif_summary_body">%1$d reminders</string>
     <string name="notif_quick_rate">Quick rate</string>

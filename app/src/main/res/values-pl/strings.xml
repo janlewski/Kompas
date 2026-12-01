@@ -253,8 +253,9 @@
     <string name="notif_checkin_title">Przypomnienie o wpisie</string>
     <string name="notif_checkin_body">Chwila, żeby zanotować, jak się czujesz.</string>
     <string name="notif_snooze_15">Odłóż 15 min</string>
-    <string name="notif_med_hidden_title">Przypomnienie o leku</string>
-    <string name="notif_med_hidden_body">Otwórz aplikację, żeby zobaczyć szczegóły.</string>
+    <string name="notif_med_hidden_title">Pora na lek</string>
+    <string name="notif_med_hidden_body">Nazwa nie jest na tym powiadomieniu.</string>
+    <string name="notif_allow">Zezwól na powiadomienia</string>
     <string name="notif_summary_title">Przypomnienia</string>
     <string name="notif_summary_body">Przypomnienia: %1$d</string>
     <string name="notif_quick_rate">Szybka ocena</string>
