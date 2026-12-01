@@ -88,6 +88,16 @@
     <string name="key_loss_title">Your data can\'t be opened on this device.</string>
     <string name="key_loss_body">Restore from your export file, or start over.</string>
     <string name="key_loss_start_over">Start over</string>
+    <string name="key_loss_typed_hint">Type %1$s, then confirm on the next step.</string>
+    <string name="key_loss_confirm_title">Start over?</string>
+    <string name="key_loss_confirm_body">This deletes the database, the key and reminders on this phone. You can\'t undo it.</string>
+    <string name="db_open_failed_title">The database couldn\'t be opened.</string>
+    <string name="db_open_failed_body">Your data is still on this phone. Nothing was deleted.</string>
+    <string name="db_open_cause_busy">The database is in use. Try again.</string>
+    <string name="db_open_cause_readonly">The database file can\'t be written.</string>
+    <string name="db_open_cause_io">The database couldn\'t be read. Try again.</string>
+    <string name="db_open_cause_migration">The database couldn\'t be updated.</string>
+    <string name="db_open_cause_other">The database couldn\'t be opened. Try again.</string>
     <string name="history_empty">Nothing yet. Your entries will appear here.</string>
     <string name="history_sleep_line">%1$s, %2$s, %3$d min</string>
     <string name="history_checkin_line">%1$s, %2$s, %3$s</string>
@@ -187,6 +197,7 @@
     <string name="mode_approximate">Approximate (may arrive about 10 min or more late)</string>
     <string name="status_force_stop">Force-stopping the app cancels reminders until you open it again.</string>
     <string name="status_doze">While the phone is idle, alarms can be grouped and delayed.</string>
+    <string name="status_background_failures">Background tasks failed: %1$d</string>
     <string name="backup_export">Export</string>
     <string name="backup_import">Import</string>
     <string name="passphrase">Passphrase</string>
@@ -242,8 +253,9 @@
     <string name="notif_checkin_title">Check-in reminder</string>
     <string name="notif_checkin_body">A moment to note how you feel.</string>
     <string name="notif_snooze_15">Snooze 15 min</string>
-    <string name="notif_med_hidden_title">Medication reminder</string>
-    <string name="notif_med_hidden_body">Open the app to see the details.</string>
+    <string name="notif_med_hidden_title">Time for your medication</string>
+    <string name="notif_med_hidden_body">The name stays off this notification.</string>
+    <string name="notif_allow">Allow notifications</string>
     <string name="notif_summary_title">Reminders</string>
     <string name="notif_summary_body">%1$d reminders</string>
     <string name="notif_quick_rate">Quick rate</string>

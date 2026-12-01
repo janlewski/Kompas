@@ -12,8 +12,8 @@ import androidx.core.app.NotificationManagerCompat
 import app.kompas.core.crypto.DbKeyManager
 import app.kompas.core.crypto.KeystoreKeyWrapper
 import app.kompas.core.ids.UuidProvider
-import app.kompas.core.result.AppError
 import app.kompas.core.result.AppResult
+import app.kompas.core.result.DbUnavailableException
 import app.kompas.core.time.ZoneProvider
 import app.kompas.data.db.DatabaseFactory
 import app.kompas.data.db.DatabaseHolder
@@ -36,11 +36,14 @@ import app.kompas.export.SodiumExportCipher
 import app.kompas.platform.alarms.AlarmScheduler
 import app.kompas.platform.notify.Channels
 import app.kompas.platform.notify.NotificationFactory
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.Clock
@@ -49,7 +52,16 @@ class AppContainer(
     private val context: Context,
     val cipher: ExportCipher = SodiumExportCipher(),
 ) {
-    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val _backgroundFailures = MutableStateFlow(0)
+
+    /** Failures in receivers and workers. The count has no health data. */
+    val backgroundFailures: StateFlow<Int> = _backgroundFailures.asStateFlow()
+
+    val appScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, _ ->
+            _backgroundFailures.update { it + 1 }
+        },
+    )
     val clock: Clock = Clock.systemDefaultZone()
     val zones = ZoneProvider.system()
     val ids = UuidProvider.random()
@@ -92,15 +104,42 @@ class AppContainer(
         }
     }
 
-    suspend fun ensureOpen(): AppResult<Unit> = when (val opened = database.open()) {
-        is AppResult.Ok -> AppResult.Ok(Unit)
-        is AppResult.Err -> opened
+    suspend fun ensureOpen(): AppResult<Unit> {
+        val opened = when (val result = database.open()) {
+            is AppResult.Ok -> AppResult.Ok(Unit)
+            is AppResult.Err -> result
+        }
+        _dbState.value = opened
+        return opened
     }
 
     fun isReady(): Boolean = _dbState.value is AppResult.Ok
 
+    fun retryOpen() {
+        _dbState.value = null
+        appScope.launch {
+            _dbState.value = ensureOpen()
+        }
+    }
+
     suspend fun deleteAll() {
-        alarms.registered().forEach { registration ->
+        runCatching { cancelRegisteredAlarms() }
+        NotificationManagerCompat.from(context).cancelAll()
+        runCatching { database.closeAndDrop() }
+        context.deleteDatabase(DbKeyManager.DATABASE_NAME)
+        keyManager.deleteKeyMaterial()
+        prefs.clear()
+        _dbState.value = null
+        start()
+    }
+
+    private suspend fun cancelRegisteredAlarms() {
+        val registrations = try {
+            alarms.registered()
+        } catch (_: DbUnavailableException) {
+            return
+        }
+        registrations.forEach { registration ->
             val intent = Intent(context, app.kompas.platform.alarms.AlarmReceiver::class.java)
             val pending = android.app.PendingIntent.getBroadcast(
                 context,
@@ -112,13 +151,6 @@ class AppContainer(
                 context.getSystemService(AlarmManager::class.java).cancel(pending)
             }
         }
-        NotificationManagerCompat.from(context).cancelAll()
-        database.closeAndDrop()
-        context.deleteDatabase(DbKeyManager.DATABASE_NAME)
-        keyManager.deleteKeyMaterial()
-        prefs.clear()
-        _dbState.value = null
-        start()
     }
 
     fun statusRows(): List<StatusRow> {

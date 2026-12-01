@@ -61,7 +61,6 @@ import androidx.navigation.compose.rememberNavController
 import app.kompas.AppContainer
 import app.kompas.BuildConfig
 import app.kompas.R
-import app.kompas.core.result.AppError
 import app.kompas.core.result.AppResult
 import app.kompas.core.result.BackupProblem
 import app.kompas.domain.analytics.Baseline
@@ -103,6 +102,8 @@ import app.kompas.export.OpenedBackup
 import app.kompas.platform.notify.Channels
 import app.kompas.ui.components.RatingRow
 import app.kompas.ui.components.TileCard
+import app.kompas.ui.keyloss.DatabaseProblemScreen
+import app.kompas.ui.notify.NotificationPermissionPrompt
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
@@ -132,20 +133,18 @@ fun KompasApp(container: AppContainer) {
     val onboarded by container.prefs.onboardingCompleted.collectAsStateWithLifecycle(initialValue = false)
     when (val state = db) {
         null -> Text(stringResource(R.string.loading), modifier = Modifier.padding(24.dp))
-        is AppResult.Err -> KeyLossScreen(container, state.error)
-        is AppResult.Ok -> if (!onboarded) Onboarding(container) else Shell(container)
-    }
-}
-
-@Composable
-private fun KeyLossScreen(container: AppContainer, error: AppError) {
-    Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.key_loss_title), style = MaterialTheme.typography.headlineSmall)
-        Text(stringResource(if (error is AppError.KeyLost) R.string.key_loss_body else R.string.error_db))
-        val scope = rememberCoroutineScope()
-        Button(onClick = { scope.launch { container.deleteAll() } }) {
-            Text(stringResource(R.string.key_loss_start_over))
+        is AppResult.Err -> {
+            val scope = rememberCoroutineScope()
+            val context = LocalContext.current
+            DatabaseProblemScreen(
+                error = state.error,
+                statusRows = container.statusRows(),
+                onRetry = { container.retryOpen() },
+                onStartOver = { scope.launch { container.deleteAll() } },
+                onOpenFix = { intent -> context.startActivity(intent) },
+            )
         }
+        is AppResult.Ok -> if (!onboarded) Onboarding(container) else Shell(container)
     }
 }
 
@@ -579,6 +578,7 @@ private fun MedsScreen(container: AppContainer) {
         OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.field_name)) }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.field_dose)) }, modifier = Modifier.fillMaxWidth())
         Text(stringResource(R.string.med_disclaimer))
+        NotificationPermissionPrompt(container)
         error?.let { Text(it) }
         Button(onClick = {
             scope.launch {
@@ -649,6 +649,7 @@ private fun RemindersScreen(container: AppContainer) {
             Text(stringResource(R.string.quiet_hours))
         }
         Text(stringResource(R.string.show_names_body))
+        NotificationPermissionPrompt(container)
         Button(onClick = { container.notifications.postTest(Channels.CHECKIN) }) { Text(stringResource(R.string.test_notification)) }
     }
 }
@@ -658,6 +659,7 @@ private fun StatusScreen(container: AppContainer) {
     val context = LocalContext.current
     var late by remember { mutableStateOf<Long?>(null) }
     val rows = container.statusRows()
+    val failures by container.backgroundFailures.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { late = container.lateMinutes() }
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEach { row ->
@@ -672,6 +674,7 @@ private fun StatusScreen(container: AppContainer) {
             }
         }
         late?.let { Text(stringResource(R.string.status_late, it)) }
+        if (failures > 0) Text(stringResource(R.string.status_background_failures, failures))
         Text(stringResource(R.string.status_honest))
         Text(stringResource(R.string.status_force_stop))
         Text(stringResource(R.string.status_doze))

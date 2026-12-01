@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.RemoteInput
 import app.kompas.App
+import app.kompas.core.result.AppResult
 import app.kompas.domain.checkin.CheckInDraft
 import app.kompas.domain.model.AlarmItem
 import app.kompas.domain.model.AlarmKind
@@ -25,14 +26,14 @@ class ActionReceiver : BroadcastReceiver() {
             try {
                 handle(app, intent)
             } finally {
-                pending.finish()
+                pending?.finish()
             }
         }
     }
 
     private suspend fun handle(app: App, intent: Intent) {
         val container = app.container
-        if (!container.isReady()) return
+        if (container.ensureOpen() !is AppResult.Ok) return
         val action = intent.getStringExtra(NotificationFactory.EXTRA_ACTION) ?: return
         val actionId = intent.getStringExtra(NotificationFactory.EXTRA_ACTION_ID) ?: return
         when (action) {

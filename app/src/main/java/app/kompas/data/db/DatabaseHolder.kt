@@ -2,6 +2,7 @@ package app.kompas.data.db
 
 import app.kompas.core.result.AppError
 import app.kompas.core.result.AppResult
+import app.kompas.core.result.DbOpenCause
 import app.kompas.core.result.DbUnavailableException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -30,7 +31,7 @@ class DatabaseHolder(
     }
 
     suspend fun require(): AppDatabase = mutex.withLock {
-        database ?: throw DbUnavailableException(failure ?: AppError.DbOpenFailed)
+        database ?: throw DbUnavailableException(failure ?: AppError.DbOpenFailed(DbOpenCause.OTHER))
     }
 
     suspend fun closeAndSwap(next: AppDatabase) = mutex.withLock {

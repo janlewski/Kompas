@@ -5,6 +5,8 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
+import androidx.room.Upsert
 import app.kompas.data.db.entities.AlarmRegistrationEntity
 import app.kompas.data.db.entities.AppSettingsEntity
 import app.kompas.data.db.entities.CheckInEntity
@@ -22,7 +24,7 @@ import app.kompas.data.db.entities.SymptomTagEntity
 
 @Dao
 interface CheckInDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(entity: CheckInEntity)
 
     @Query("DELETE FROM check_in WHERE id = :id")
@@ -64,7 +66,7 @@ interface CheckInDao {
 
 @Dao
 interface SleepDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(entity: SleepRecordEntity)
 
     @Query("SELECT * FROM sleep_record WHERE wakeDate = :wakeDate")
@@ -94,7 +96,7 @@ interface TagDao {
 
 @Dao
 interface MedicationDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(entity: MedicationEntity)
 
     @Query("SELECT * FROM medication ORDER BY createdAtUtc")
@@ -124,7 +126,7 @@ interface MedicationDao {
     @Query("SELECT * FROM schedule_time")
     suspend fun allTimes(): List<ScheduleTimeEntity>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertOccurrence(entity: DoseOccurrenceEntity)
 
     @Query(
@@ -184,7 +186,7 @@ interface ReminderDao {
     @Query("SELECT * FROM quiet_hours WHERE id = 1")
     suspend fun quietHours(): QuietHoursEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertQuietHours(entity: QuietHoursEntity)
 }
 
@@ -193,7 +195,7 @@ interface SettingsDao {
     @Query("SELECT * FROM app_settings WHERE id = 1")
     suspend fun get(): AppSettingsEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(entity: AppSettingsEntity)
 
     @Query("UPDATE app_settings SET scheduleGeneration = scheduleGeneration + 1 WHERE id = 1")
@@ -208,8 +210,21 @@ interface SettingsDao {
 
 @Dao
 interface AlarmDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(entity: AlarmRegistrationEntity)
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(entity: AlarmRegistrationEntity)
+
+    @Update
+    suspend fun update(entity: AlarmRegistrationEntity): Int
+
+    /**
+     * Updates an existing registration in place. A new row is inserted with ABORT, so a taken
+     * requestCode fails instead of deleting the registration that already owns it. The retry
+     * belongs with the scheduler lock (Task 17a). Room's @Upsert would swallow that clash.
+     */
+    @Transaction
+    suspend fun upsert(entity: AlarmRegistrationEntity) {
+        if (update(entity) == 0) insert(entity)
+    }
 
     @Query("SELECT * FROM alarm_registration WHERE state = 'REGISTERED' ORDER BY triggerAtUtc")
     suspend fun registered(): List<AlarmRegistrationEntity>
@@ -228,6 +243,12 @@ interface AlarmDao {
 
     @Query("SELECT * FROM alarm_registration WHERE id = :id")
     suspend fun find(id: String): AlarmRegistrationEntity?
+
+    @Query(
+        "DELETE FROM alarm_registration WHERE state IN ('FIRED', 'CANCELLED') " +
+            "AND COALESCE(firedAtUtc, triggerAtUtc) < :beforeUtc",
+    )
+    suspend fun prune(beforeUtc: Long)
 }
 
 @Dao

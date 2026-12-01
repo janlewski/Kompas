@@ -88,6 +88,16 @@
     <string name="key_loss_title">Nie da się otworzyć danych na tym telefonie.</string>
     <string name="key_loss_body">Przywróć je z pliku kopii albo zacznij od nowa.</string>
     <string name="key_loss_start_over">Zacznij od nowa</string>
+    <string name="key_loss_typed_hint">Wpisz %1$s, a potem potwierdź na następnym kroku.</string>
+    <string name="key_loss_confirm_title">Zacząć od nowa?</string>
+    <string name="key_loss_confirm_body">To usuwa bazę, klucz i przypomnienia na tym telefonie. Nie da się tego cofnąć.</string>
+    <string name="db_open_failed_title">Nie udało się otworzyć bazy.</string>
+    <string name="db_open_failed_body">Dane zostały na tym telefonie. Nic nie zostało usunięte.</string>
+    <string name="db_open_cause_busy">Baza jest używana. Spróbuj ponownie.</string>
+    <string name="db_open_cause_readonly">Nie da się zapisać pliku bazy.</string>
+    <string name="db_open_cause_io">Nie udało się odczytać bazy. Spróbuj ponownie.</string>
+    <string name="db_open_cause_migration">Nie udało się zaktualizować bazy.</string>
+    <string name="db_open_cause_other">Nie udało się otworzyć bazy. Spróbuj ponownie.</string>
     <string name="history_empty">Pusto. Twoje wpisy pojawią się tutaj.</string>
     <string name="history_sleep_line">%1$s, %2$s, %3$d min</string>
     <string name="history_checkin_line">%1$s, %2$s, %3$s</string>
@@ -187,6 +197,7 @@
     <string name="mode_approximate">Przybliżone (może przyjść około 10 min później albo więcej)</string>
     <string name="status_force_stop">Wymuszone zatrzymanie aplikacji kasuje przypomnienia do ponownego otwarcia.</string>
     <string name="status_doze">Gdy telefon jest uśpiony, alarmy mogą być grupowane i opóźniane.</string>
+    <string name="status_background_failures">Nieudane zadania w tle: %1$d</string>
     <string name="backup_export">Eksport</string>
     <string name="backup_import">Import</string>
     <string name="passphrase">Hasło</string>
@@ -242,8 +253,9 @@
     <string name="notif_checkin_title">Przypomnienie o wpisie</string>
     <string name="notif_checkin_body">Chwila, żeby zanotować, jak się czujesz.</string>
     <string name="notif_snooze_15">Odłóż 15 min</string>
-    <string name="notif_med_hidden_title">Przypomnienie o leku</string>
-    <string name="notif_med_hidden_body">Otwórz aplikację, żeby zobaczyć szczegóły.</string>
+    <string name="notif_med_hidden_title">Pora na lek</string>
+    <string name="notif_med_hidden_body">Nazwa nie jest na tym powiadomieniu.</string>
+    <string name="notif_allow">Zezwól na powiadomienia</string>
     <string name="notif_summary_title">Przypomnienia</string>
     <string name="notif_summary_body">Przypomnienia: %1$d</string>
     <string name="notif_quick_rate">Szybka ocena</string>

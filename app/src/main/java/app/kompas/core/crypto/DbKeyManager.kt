@@ -1,23 +1,36 @@
 package app.kompas.core.crypto
 
 import android.content.Context
+import android.security.keystore.KeyPermanentlyInvalidatedException
+import android.system.Os
+import android.system.OsConstants
 import app.kompas.core.result.AppError
 import app.kompas.core.result.AppResult
+import app.kompas.core.result.DbOpenCause
 import java.io.File
+import java.io.IOException
 import java.security.SecureRandom
+import java.security.UnrecoverableKeyException
+import javax.crypto.AEADBadTagException
 
 /**
  * Key blob layout (no health data): magic "DBK1", alias length, alias, 12-byte IV, ciphertext.
  * The alias is recorded so a restore can swap blobs without deleting the previous Keystore key first.
+ *
+ * [keyDirectory] and [database] default to the app's real locations. Tests pass their own
+ * so they never touch a database that is already on the device.
  */
 class DbKeyManager(
     context: Context,
     private val wrapper: KeystoreKeyWrapper,
     private val random: SecureRandom = SecureRandom(),
+    keyDirectory: File = context.noBackupFilesDir,
+    database: File = context.getDatabasePath(DATABASE_NAME),
+    private val managedAlias: String = DEFAULT_ALIAS,
 ) {
-    private val directory = context.noBackupFilesDir
+    private val directory = keyDirectory
     private val keyFile = File(directory, FILE_NAME)
-    private val databaseFile = context.getDatabasePath(DATABASE_NAME)
+    private val databaseFile = database
 
     fun databaseFile(): File = databaseFile
 
@@ -26,15 +39,32 @@ class DbKeyManager(
     fun hasKeyFile(): Boolean = keyFile.exists()
 
     fun loadOrCreate(): AppResult<ByteArray> {
+        KeyBlobStore.recoverPending(keyFile) { bytes -> decode(bytes) != null }
         if (!keyFile.exists()) {
             if (databaseFile.exists()) return AppResult.Err(AppError.KeyLost)
-            return createNew(DEFAULT_ALIAS)
+            return createNew(managedAlias)
+        }
+        val wrapped =
+            try {
+                read(keyFile)
+            } catch (_: IOException) {
+                return AppResult.Err(AppError.DbOpenFailed(DbOpenCause.IO))
+            }
+        if (wrapped == null) {
+            return if (databaseFile.exists()) {
+                AppResult.Err(AppError.KeyLost)
+            } else {
+                AppResult.Err(AppError.DbOpenFailed(DbOpenCause.OTHER))
+            }
         }
         return try {
-            val wrapped = read(keyFile) ?: return AppResult.Err(AppError.KeyLost)
             AppResult.Ok(wrapper.unwrap(wrapped))
-        } catch (_: Exception) {
-            AppResult.Err(AppError.KeyLost)
+        } catch (thrown: Exception) {
+            if (databaseFile.exists() && isPermanentKeyFailure(thrown)) {
+                AppResult.Err(AppError.KeyLost)
+            } else {
+                AppResult.Err(AppError.DbOpenFailed(DbOpenCause.OTHER))
+            }
         }
     }
 
@@ -44,15 +74,25 @@ class DbKeyManager(
         return created.value
     }
 
-    fun writeExisting(alias: String, key: ByteArray) {
+    fun writeExisting(
+        alias: String,
+        key: ByteArray,
+    ) {
         val wrapped = wrapper.wrap(key, alias)
-        writeAtomically(keyFile, encode(wrapped))
+        val encoded = encode(wrapped)
+        try {
+            KeyBlobStore.writeReplacing(keyFile, encoded)
+            fsyncDirectory(directory)
+        } finally {
+            encoded.fill(0)
+        }
     }
 
     fun deleteKeyMaterial() {
-        if (keyFile.exists()) keyFile.delete()
-        wrapper.delete(DEFAULT_ALIAS)
-        wrapper.delete(IMPORT_ALIAS)
+        keyFile.delete()
+        KeyBlobStore.tmpFile(keyFile).delete()
+        wrapper.delete(managedAlias)
+        if (managedAlias == DEFAULT_ALIAS) wrapper.delete(IMPORT_ALIAS)
     }
 
     private fun createNew(alias: String): AppResult<ByteArray> {
@@ -61,9 +101,31 @@ class DbKeyManager(
         return try {
             writeExisting(alias, key)
             AppResult.Ok(key)
-        } catch (_: Exception) {
+        } catch (thrown: Exception) {
             key.fill(0)
-            AppResult.Err(AppError.KeyLost)
+            val cause = if (thrown is IOException) DbOpenCause.IO else DbOpenCause.OTHER
+            AppResult.Err(AppError.DbOpenFailed(cause))
+        }
+    }
+
+    private fun isPermanentKeyFailure(thrown: Exception): Boolean =
+        generateSequence<Throwable>(thrown) { it.cause }.any { error ->
+            error is KeyUnwrapException ||
+                error is AEADBadTagException ||
+                error is UnrecoverableKeyException ||
+                error is KeyPermanentlyInvalidatedException
+        }
+
+    private fun fsyncDirectory(dir: File) {
+        try {
+            val fd = Os.open(dir.absolutePath, OsConstants.O_RDONLY, 0)
+            try {
+                Os.fsync(fd)
+            } finally {
+                Os.close(fd)
+            }
+        } catch (_: Exception) {
+            // The blob is already synced. The directory sync only makes the rename durable sooner.
         }
     }
 
@@ -103,15 +165,5 @@ class DbKeyManager(
         }
 
         private fun read(file: File): WrappedSecret? = decode(file.readBytes())
-
-        private fun writeAtomically(target: File, bytes: ByteArray) {
-            val tmp = File(target.parentFile, target.name + ".tmp")
-            tmp.writeBytes(bytes)
-            if (target.exists() && !target.delete()) error("key file")
-            if (!tmp.renameTo(target)) {
-                target.writeBytes(bytes)
-                tmp.delete()
-            }
-        }
     }
 }

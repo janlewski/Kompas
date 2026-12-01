@@ -5,48 +5,77 @@ import androidx.room.Room
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import app.kompas.core.crypto.DbKeyManager
 import app.kompas.core.crypto.SqlCipherKeys
-import app.kompas.core.result.AppError
 import app.kompas.core.result.AppResult
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
+import java.io.File
 
 object DatabaseFactory {
-    fun open(context: Context, keyManager: DbKeyManager): AppResult<AppDatabase> {
+    fun open(
+        context: Context,
+        keyManager: DbKeyManager,
+    ): AppResult<AppDatabase> {
         val loaded = keyManager.loadOrCreate()
         if (loaded is AppResult.Err) return loaded
         val key = (loaded as AppResult.Ok).value
+        val existed = keyManager.hasDatabase()
         val passphrase = SqlCipherKeys.rawKeyPassphrase(key)
         key.fill(0)
         val factory = RetainedPassphraseFactory(passphrase)
         passphrase.fill(0)
         System.loadLibrary("sqlcipher")
+        val name = keyManager.databaseFile().name
         return try {
-            val database = Room.databaseBuilder(
-                context.applicationContext,
-                AppDatabase::class.java,
-                DbKeyManager.DATABASE_NAME,
-            )
-                .openHelperFactory(factory)
-                .addCallback(SeedCallback())
-                .build()
+            val database =
+                Room
+                    .databaseBuilder(
+                        context.applicationContext,
+                        AppDatabase::class.java,
+                        name,
+                    ).openHelperFactory(factory)
+                    .addCallback(SeedCallback())
+                    .build()
             try {
-                database.openHelper.writableDatabase.query("SELECT count(*) FROM app_settings").close()
+                database.openHelper.writableDatabase
+                    .query("SELECT count(*) FROM app_settings")
+                    .close()
             } catch (thrown: Exception) {
                 runCatching { database.close() }
                 throw thrown
             }
             AppResult.Ok(database)
-        } catch (_: Exception) {
+        } catch (thrown: Exception) {
             factory.wipe()
-            if (keyManager.hasDatabase()) AppResult.Err(AppError.KeyLost) else AppResult.Err(AppError.DbOpenFailed)
+            // Room may have created the file before the open failed. Drop that incomplete
+            // file so Retry can create a new one. A database that was already there stays.
+            if (!existed) deleteDatabaseFiles(context, name)
+            AppResult.Err(DbOpenClassifier.toAppError(existed, thrown))
         }
     }
 
-    fun openPassphrase(context: Context, name: String, passphrase: ByteArray, seed: Boolean): AppDatabase {
+    fun openPassphrase(
+        context: Context,
+        name: String,
+        passphrase: ByteArray,
+        seed: Boolean,
+    ): AppDatabase {
         System.loadLibrary("sqlcipher")
-        val builder = Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, name)
-            .openHelperFactory(RetainedPassphraseFactory(passphrase))
+        val builder =
+            Room
+                .databaseBuilder(context.applicationContext, AppDatabase::class.java, name)
+                .openHelperFactory(RetainedPassphraseFactory(passphrase))
         if (seed) builder.addCallback(SeedCallback())
         return builder.build()
+    }
+
+    private fun deleteDatabaseFiles(
+        context: Context,
+        name: String,
+    ) {
+        context.deleteDatabase(name)
+        val file = context.getDatabasePath(name)
+        file.delete()
+        File(file.path + "-wal").delete()
+        File(file.path + "-shm").delete()
     }
 }
 
