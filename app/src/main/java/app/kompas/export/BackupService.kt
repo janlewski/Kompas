@@ -1,11 +1,11 @@
 package app.kompas.export
 
 import android.content.Context
-import app.kompas.core.crypto.DbKeyManager
 import app.kompas.core.crypto.SqlCipherKeys
 import app.kompas.core.result.BackupProblem
 import app.kompas.data.db.AppDatabase
 import app.kompas.data.db.DatabaseFactory
+import app.kompas.data.db.RestoreSwap
 import androidx.room.withTransaction
 import app.kompas.data.db.entities.AppSettingsEntity
 import app.kompas.data.db.entities.CheckInEntity
@@ -20,7 +20,6 @@ import app.kompas.data.db.entities.ScheduleTimeEntity
 import app.kompas.data.db.entities.ScheduleVersionEntity
 import app.kompas.data.db.entities.SleepRecordEntity
 import app.kompas.data.db.entities.SymptomTagEntity
-import java.io.File
 import java.security.MessageDigest
 import java.time.Clock
 import java.time.ZoneId
@@ -33,6 +32,7 @@ class BackupService(
     private val zone: ZoneId,
     private val appVersion: String,
     private val appLanguage: String,
+    private val tempName: String = TEMP_NAME,
 ) {
     suspend fun exportBytes(): ByteArray {
         val database = db()
@@ -84,14 +84,21 @@ class BackupService(
     fun open(file: ByteArray, passphrase: CharArray): OpenedBackup {
         return when (val read = BackupCodec.read(cipher, passphrase, file)) {
             is ReadBackup.Failed -> OpenedBackup.Failed(read.problem)
-            is ReadBackup.Plaintext -> parse(read.bytes)
+            is ReadBackup.Plaintext -> try {
+                parse(read.bytes)
+            } catch (_: Exception) {
+                OpenedBackup.Failed(BackupProblem.WRONG_PASSPHRASE_OR_DAMAGED)
+            }
         }
     }
 
     suspend fun restore(opened: OpenedBackup.Ready, rawKey: ByteArray): AppDatabase {
         val passphrase = SqlCipherKeys.rawKeyPassphrase(rawKey)
-        val temp = DatabaseFactory.openPassphrase(context, TEMP_NAME, passphrase, seed = false)
-        passphrase.fill(0)
+        val temp = try {
+            DatabaseFactory.openPassphrase(context, tempName, passphrase, seed = false)
+        } finally {
+            passphrase.fill(0)
+        }
         try {
             temp.withTransaction {
                 opened.tags.forEach { temp.tagDao().insert(it) }
@@ -114,27 +121,20 @@ class BackupService(
             val broken = cursor.moveToFirst()
             cursor.close()
             if (broken) error("fk")
-            temp.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)").close()
+            TABLES.forEach { table ->
+                temp.openHelper.writableDatabase.query("SELECT count(*) FROM $table").use {
+                    check(it.moveToFirst() && it.getInt(0) == opened.counts[table])
+                }
+            }
+            temp.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use {
+                check(it.moveToFirst() && it.getInt(0) == 0)
+            }
         } catch (thrown: Throwable) {
             temp.close()
-            context.deleteDatabase(TEMP_NAME)
+            context.deleteDatabase(tempName)
             throw thrown
         }
         return temp
-    }
-
-    fun swapIn(temp: AppDatabase, rawKey: ByteArray) {
-        temp.close()
-        val live = context.getDatabasePath(DbKeyManager.DATABASE_NAME)
-        val imported = context.getDatabasePath(TEMP_NAME)
-        listOf(live, File(live.path + "-wal"), File(live.path + "-shm")).forEach { it.delete() }
-        if (!imported.renameTo(live)) {
-            imported.copyTo(live, overwrite = true)
-            imported.delete()
-        }
-        File(imported.path + "-wal").delete()
-        File(imported.path + "-shm").delete()
-        // The caller wraps rawKey with the Keystore and reopens.
     }
 
     private fun parse(bytes: ByteArray): OpenedBackup {
@@ -189,13 +189,38 @@ class BackupService(
         }
         val expected = manifest["sha256"] as? Map<*, *> ?: return OpenedBackup.Failed(BackupProblem.NOT_A_BACKUP)
         val counts = manifest["counts"] as? Map<*, *> ?: return OpenedBackup.Failed(BackupProblem.NOT_A_BACKUP)
-        grouped.forEach { (table, rowLines) ->
+        if (counts.keys != TABLES || expected.keys != TABLES || (manifest["formatVersion"] as? Number)?.toInt() != 1 ||
+            (manifest["dbSchemaVersion"] as? Number)?.toInt() != 1
+        ) return OpenedBackup.Failed(BackupProblem.NOT_A_BACKUP)
+        TABLES.forEach { table ->
+            val rowLines = grouped[table].orEmpty()
             val hash = sha256(rowLines.joinToString("\n").encodeToByteArray())
             if (expected[table] != hash) return OpenedBackup.Failed(BackupProblem.WRONG_PASSPHRASE_OR_DAMAGED)
             if ((counts[table] as? Number)?.toInt() != rowLines.size) {
                 return OpenedBackup.Failed(BackupProblem.WRONG_PASSPHRASE_OR_DAMAGED)
             }
         }
+        if (settings?.id != 1 || (counts["app_settings"] as? Number)?.toInt() != 1 || (counts["quiet_hours"] as? Number)?.toInt() !in 0..1 ||
+            (quiet != null && quiet.id != 1) ||
+            checkIns.any { c -> listOf(c.stress, c.physical, c.mental).any { it != null && it !in 1..5 } ||
+                (c.painIntensity != null && c.painIntensity !in 0..10) || (c.note?.length ?: 0) > 2000 || c.scaleVersion != 1 } ||
+            sleep.any { it.durationMinutes !in 0..1440 } || medications.any { it.name.trim().length !in 1..80 } ||
+            versions.any { it.versionNo < 1 || it.daysOfWeekMask !in 0..127 ||
+                (it.zonePolicy == app.kompas.domain.model.ZonePolicy.FIXED_ZONE && it.fixedZoneId == null) } ||
+            reminders.any { it.daysOfWeekMask !in 0..127 } || (quiet != null && quiet.daysOfWeekMask !in 0..127) ||
+            settings.medSnoozeMinutes !in 5..60 || settings.enabledTilesMask !in 0..31 ||
+            (settings.sleepPresetMinutes.isNotEmpty() && settings.sleepPresetMinutes.split(',').any { it.toIntOrNull() !in 0..1440 })
+        ) return OpenedBackup.Failed(BackupProblem.WRONG_PASSPHRASE_OR_DAMAGED)
+        // Dates, times and zones must be usable by the scheduler before the live DB is touched.
+        checkIns.forEach { java.time.LocalDate.parse(it.localDate); ZoneId.of(it.zoneId) }
+        sleep.forEach { java.time.LocalDate.parse(it.wakeDate); ZoneId.of(it.zoneId) }
+        versions.forEach { java.time.LocalDate.parse(it.effectiveFromDate); it.fixedZoneId?.let(ZoneId::of) }
+        times.forEach { java.time.LocalTime.parse(it.localTime) }
+        occurrences.forEach { java.time.LocalDate.parse(it.localDate); java.time.LocalTime.parse(it.localTime); ZoneId.of(it.zoneId) }
+        events.forEach { ZoneId.of(it.zoneId) }
+        reminders.forEach { java.time.LocalTime.parse(it.localTime) }
+        quiet?.let { java.time.LocalTime.parse(it.startLocal); java.time.LocalTime.parse(it.endLocal) }
+        episodes.forEach { java.time.LocalDate.parse(it.startDate); it.endDate?.let(java.time.LocalDate::parse) }
         return OpenedBackup.Ready(
             exportedAtUtc = (manifest["exportedAtUtc"] as Number).toLong(),
             appVersion = manifest["appVersion"] as String,
@@ -221,7 +246,8 @@ class BackupService(
     }
 
     companion object {
-        const val TEMP_NAME = "feelings-import.db"
+        const val TEMP_NAME = RestoreSwap.TEMP_NAME
+        private val TABLES = setOf("symptom_tag", "check_in", "check_in_tag", "sleep_record", "medication", "schedule_version", "schedule_time", "dose_occurrence", "dose_event", "checkin_reminder", "quiet_hours", "app_settings", "episode")
     }
 }
 

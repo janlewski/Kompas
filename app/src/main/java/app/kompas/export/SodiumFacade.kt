@@ -8,6 +8,7 @@ import java.security.SecureRandom
 
 class SodiumExportCipher(
     private val random: SecureRandom = SecureRandom(),
+    private val maxPlaintextBytes: Long = BackupFormat.MAX_PLAINTEXT,
 ) : ExportCipher {
     private val sodium = SodiumAndroid()
 
@@ -67,6 +68,9 @@ class SodiumExportCipher(
             val ad = if (index == 0) additionalData else ByteArray(0)
             val pulled = pull(state, chunk.ciphertext, ad) ?: return DecryptOutcome.AuthFailed
             if (pulled.finalChunk) sawFinal = true
+            if (plain.size().toLong() + pulled.bytes.size > minOf(maxPlaintextBytes, BackupFormat.MAX_PLAINTEXT)) {
+                return DecryptOutcome.OverLimit
+            }
             plain.write(pulled.bytes)
         }
         return if (sawFinal) DecryptOutcome.Ok(plain.toByteArray()) else DecryptOutcome.MissingFinal

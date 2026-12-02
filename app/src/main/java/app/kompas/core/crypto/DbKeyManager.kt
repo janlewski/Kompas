@@ -88,9 +88,64 @@ class DbKeyManager(
         }
     }
 
+    /** The pending marker is itself an encrypted key blob, never a plaintext key. */
+    fun stageRestore(key: ByteArray) {
+        val encoded = encode(wrapper.wrap(key, IMPORT_ALIAS))
+        try {
+            KeyBlobStore.writeReplacing(restoreMarker(), encoded)
+            fsyncDirectoryStrict(directory)
+        } finally {
+            encoded.fill(0)
+        }
+    }
+
+    fun restoreMarker(): File = File(directory, "restore.pending")
+
+    fun validateRestoreKey() {
+        val encoded = restoreMarker().readBytes()
+        try {
+            val wrapped = decode(encoded) ?: throw IOException("invalid restore marker")
+            if (wrapped.alias != IMPORT_ALIAS) throw IOException("invalid restore alias")
+            wrapper.unwrap(wrapped).fill(0)
+        } finally {
+            encoded.fill(0)
+        }
+    }
+
+    fun promoteRestoreKey() {
+        val encoded = restoreMarker().readBytes()
+        try {
+            val wrapped = decode(encoded) ?: throw IOException("invalid restore marker")
+            if (wrapped.alias != IMPORT_ALIAS) throw IOException("invalid restore alias")
+            // Verify that the Keystore key is available before replacing the live blob.
+            wrapper.unwrap(wrapped).fill(0)
+            KeyBlobStore.writeReplacing(keyFile, encoded)
+            fsyncDirectoryStrict(directory)
+        } finally {
+            encoded.fill(0)
+        }
+    }
+
+    fun clearRestoreMarker() {
+        if (restoreMarker().exists() && !restoreMarker().delete()) throw IOException("restore marker")
+        fsyncDirectoryStrict(directory)
+    }
+
+    fun discardPreviousAlias() {
+        if (managedAlias == DEFAULT_ALIAS) wrapper.delete(DEFAULT_ALIAS)
+    }
+
+    fun discardPreviousAliasIfPromoted() {
+        if (managedAlias == DEFAULT_ALIAS && keyFile.isFile && read(keyFile)?.alias == IMPORT_ALIAS) {
+            wrapper.delete(DEFAULT_ALIAS)
+        }
+    }
+
     fun deleteKeyMaterial() {
         keyFile.delete()
         KeyBlobStore.tmpFile(keyFile).delete()
+        restoreMarker().delete()
+        KeyBlobStore.tmpFile(restoreMarker()).delete()
         wrapper.delete(managedAlias)
         if (managedAlias == DEFAULT_ALIAS) wrapper.delete(IMPORT_ALIAS)
     }
@@ -118,14 +173,18 @@ class DbKeyManager(
 
     private fun fsyncDirectory(dir: File) {
         try {
-            val fd = Os.open(dir.absolutePath, OsConstants.O_RDONLY, 0)
-            try {
-                Os.fsync(fd)
-            } finally {
-                Os.close(fd)
-            }
+            fsyncDirectoryStrict(dir)
         } catch (_: Exception) {
             // The blob is already synced. The directory sync only makes the rename durable sooner.
+        }
+    }
+
+    private fun fsyncDirectoryStrict(dir: File) {
+        val fd = Os.open(dir.absolutePath, OsConstants.O_RDONLY, 0)
+        try {
+            Os.fsync(fd)
+        } finally {
+            Os.close(fd)
         }
     }
 

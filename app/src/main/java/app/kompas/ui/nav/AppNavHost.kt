@@ -65,6 +65,8 @@ fun AppNavHost(
     onTourOffered: suspend () -> Unit = {},
     setupDenied: Boolean = false,
     onSetupDeniedShown: suspend () -> Unit = {},
+    restoreNotice: Int? = null,
+    onRestoreNoticeShown: () -> Unit = {},
     dateLine: String,
     checkInLine: String,
     today: @Composable () -> Unit,
@@ -114,6 +116,13 @@ fun AppNavHost(
     }
 
     val snackbar = remember { SnackbarHostState() }
+    val restoreNoticeText = restoreNotice?.let { stringResource(it) }
+    LaunchedEffect(restoreNoticeText) {
+        if (restoreNoticeText != null) {
+            snackbar.showSnackbar(restoreNoticeText)
+            onRestoreNoticeShown()
+        }
+    }
     val deniedText = stringResource(app.kompas.R.string.notif_denied_snackbar)
     val statusText = stringResource(app.kompas.R.string.menu_status)
     LaunchedEffect(setupDenied) {

@@ -50,6 +50,8 @@ class AlarmScheduler(
         gate.withLock { onFiredLocked(registrationId) }
     }
 
+    suspend fun <T> exclusive(block: suspend () -> T): T = gate.withLock { block() }
+
     private suspend fun reconcileLocked(@Suppress("UNUSED_PARAMETER") reason: String) {
         val zone = zones.zoneId()
         val today = clock.instant().atZone(zone).toLocalDate()

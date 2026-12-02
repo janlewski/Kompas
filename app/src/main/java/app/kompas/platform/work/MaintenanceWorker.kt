@@ -15,17 +15,19 @@ class MaintenanceWorker(
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val app = applicationContext as App
-        val opened = app.container.ensureOpen()
-        if (opened !is AppResult.Ok) {
-            if (opened is AppResult.Err && opened.error is AppError.KeyLost) {
-                app.container.notifications.postStatus(R.string.key_loss_title)
+        return app.container.withRestoreGuard {
+            val opened = app.container.ensureOpenUnlocked()
+            if (opened !is AppResult.Ok) {
+                if (opened is AppResult.Err && opened.error is AppError.KeyLost) {
+                    app.container.notifications.postStatus(R.string.key_loss_title)
+                }
+                return@withRestoreGuard Result.success()
             }
-            return Result.success()
+            val cutoff = app.container.clock.instant().minus(PRUNE_DAYS, ChronoUnit.DAYS)
+            app.container.alarms.pruneFinishedBefore(cutoff)
+            app.container.scheduler.reconcile("daily")
+            Result.success()
         }
-        val cutoff = app.container.clock.instant().minus(PRUNE_DAYS, ChronoUnit.DAYS)
-        app.container.alarms.pruneFinishedBefore(cutoff)
-        app.container.scheduler.reconcile("daily")
-        return Result.success()
     }
 
     private companion object {

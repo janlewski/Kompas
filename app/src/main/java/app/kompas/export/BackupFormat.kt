@@ -40,7 +40,7 @@ object BackupFormat {
     const val MIN_OPSLIMIT = 1
     const val MAX_OPSLIMIT = 10
     const val MIN_MEMLIMIT_KIB = 8 * 1024
-    const val MAX_MEMLIMIT_KIB = 512 * 1024
+    const val MAX_MEMLIMIT_KIB = 256 * 1024
     const val MIN_PASSPHRASE = 10
 
     fun encodeHeader(header: BackupHeader): ByteArray {
@@ -127,6 +127,8 @@ sealed class DecryptOutcome {
     data object MissingFinal : DecryptOutcome()
 
     data object Trailing : DecryptOutcome()
+
+    data object OverLimit : DecryptOutcome()
 }
 
 object BackupCodec {
@@ -172,26 +174,34 @@ object BackupCodec {
         val header = (parsed as HeaderParse.Ok).header
         val chunks = mutableListOf<CipherChunk>()
         var offset = BackupFormat.HEADER_BYTES
+        var maximumPlaintext = 0L
         while (offset < file.size) {
             if (file.size - offset < 4) return ReadBackup.Failed(BackupProblem.TRUNCATED)
             val length = ByteBuffer.wrap(file, offset, 4).order(ByteOrder.BIG_ENDIAN).int
-            if (length <= 0 || length > BackupFormat.MAX_CIPHERTEXT) {
+            if (length < BackupFormat.CHUNK_OVERHEAD || length > BackupFormat.MAX_CIPHERTEXT ||
+                chunks.size > BackupFormat.MAX_PLAINTEXT / BackupFormat.CHUNK_PLAINTEXT
+            ) {
                 return ReadBackup.Failed(BackupProblem.OVER_LIMIT)
             }
             offset += 4
             if (file.size - offset < length) return ReadBackup.Failed(BackupProblem.TRUNCATED)
+            maximumPlaintext += length - BackupFormat.CHUNK_OVERHEAD
+            if (maximumPlaintext > BackupFormat.MAX_PLAINTEXT) return ReadBackup.Failed(BackupProblem.OVER_LIMIT)
             chunks += CipherChunk(file.copyOfRange(offset, offset + length))
             offset += length
         }
         if (chunks.isEmpty()) return ReadBackup.Failed(BackupProblem.TRUNCATED)
         val passphraseBytes = charArrayToUtf8(passphrase)
-        val key = cipher.deriveKey(
-            passphraseBytes,
-            header.salt,
-            header.opslimit,
-            header.memlimitKiB.toLong() * 1024L,
-        )
-        passphraseBytes.fill(0)
+        val key = try {
+            cipher.deriveKey(
+                passphraseBytes,
+                header.salt,
+                header.opslimit,
+                header.memlimitKiB.toLong() * 1024L,
+            )
+        } finally {
+            passphraseBytes.fill(0)
+        }
         val additional = file.copyOfRange(0, BackupFormat.HEADER_BYTES)
         val outcome = try {
             cipher.decrypt(key, EncryptedPayload(header.streamHeader, chunks), additional)
@@ -207,6 +217,7 @@ object BackupCodec {
             DecryptOutcome.AuthFailed, DecryptOutcome.Trailing ->
                 ReadBackup.Failed(BackupProblem.WRONG_PASSPHRASE_OR_DAMAGED)
             DecryptOutcome.MissingFinal -> ReadBackup.Failed(BackupProblem.TRUNCATED)
+            DecryptOutcome.OverLimit -> ReadBackup.Failed(BackupProblem.OVER_LIMIT)
         }
     }
 

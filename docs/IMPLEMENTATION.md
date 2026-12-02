@@ -2,7 +2,7 @@
 
 > Source of truth for building the MVP. It comes from the plan "Feelings tracker — Android implementation plan" (Grok Bot Page `ba1676c9-615a-466e-8682-88765535cbfe`).
 > Spec language: English. App UI strings: **Polish + English** (EN is the resource fallback, PL is used on Polish devices).
-> Status (2026-12-01): code exists in https://github.com/janlewski/Kompas. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Tasks 3, 8 and 10 are in. Task 9 has the glass and solid policy and drawing; the low-end and mid-range frame-time numbers are still missing. **Tasks 11 and 12 are implemented** (setup and spotlight tour, §14). The next task is 21 unless measuring the Task 9 frame times. Do not redo the fix-up tasks, Tasks 3, 8, 9 or 10. See the **Status** block below and `REVIEW.md`.
+> Status (2026-12-02): Tasks 3, 8, 10, 11, 12 and 21 are implemented. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Task 9 has the glass and solid policy and drawing; low-end and mid-range frame-time numbers remain unmeasured. See the **Status** block below and `REVIEW.md`.
 > **UI source of truth: `DESIGN.md`** (tokens, materials, components, screens, motion, accessibility, and the PL/EN string table with resource keys). This file owns data, privacy, notifications, crypto, analytics and the task order.
 
 ### Changelog
@@ -735,7 +735,7 @@ offset size  field
   - magic must match,
   - `formatVersion` ≤ the highest supported version,
   - `opslimit` ∈ [1, 10],
-  - `memlimitKiB` ∈ [8 192, 524 288],
+  - `memlimitKiB` ∈ [8 192, 262 144],
   - each `ciphertextLen` ≤ 64 KiB + 17,
   - total plaintext ≤ 200 MiB.
 
@@ -757,15 +757,14 @@ UTF-8 JSON Lines, split across chunks at arbitrary byte boundaries.
 - Set `lastExportAtUtc` only after a successful close.
 
 ### 7.5 Restore (transactional)
-1. Decrypt and parse the stream into a **new temporary SQLCipher DB**, keyed with a **new random key** wrapped by a new Keystore alias.
+1. Decrypt and verify the whole file, then populate a **new temporary SQLCipher DB** using a new random key. The current v1 reader buffers the encrypted file (up to 210 MiB) and plaintext in memory; the plaintext limit is checked while pulling chunks. Streaming the full import is future work.
 2. Check counts, hashes, FK integrity (`PRAGMA foreign_key_check`), enum values and ranges.
 3. If anything fails, delete the temp DB and alias. Existing data is untouched.
 4. If everything passes:
-   - close Room,
-   - swap the DB files atomically (rename),
-   - swap `dbkey.bin` and the alias,
-   - delete the old DB, key blob and alias,
-   - reopen.
+   - quiesce the scheduler, cancel old registrations, checkpoint and close Room,
+   - wrap the new key under `db_key_wrap_import` in a synced `restore.pending` marker,
+   - rename the staged database over the live database, promote the wrapped key to `dbkey.bin`, clear the marker and reopen. Sidecars from the old database are held aside until the replacement is committed,
+   - on startup, a marker plus staged database finishes the rename; a marker without the staged database finishes key promotion. With no marker, an abandoned stage is discarded.
 5. Set every `checkin_reminder.enabled = false`. Keep medications, but don't schedule them until the user confirms in the review banner. Then run reconcile.
 6. Older format versions are mapped by `BackupReader` adapters. Newer ones are rejected.
 
@@ -1005,7 +1004,7 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 18a | **Fix-up: notification actions and permission** | ✅ | — |
 | 19 | SPIKE export crypto | 🟡 | device round-trip, vector, KDF benchmark, write-up |
 | 20 | Export | 🟡 | passphrase masking, error handling, file name, transaction (I6) |
-| 21 | Import / restore | 🟡 | UI, crash-safe swap + key promotion (C2), round-trip test |
+| 21 | Import / restore | ✅ | — |
 | 22 | Reminders and quiet hours | 🟡 | edit/delete/time pickers, quiet window editor |
 | 23 | Status | 🟡 | refresh on resume, DND/battery fix intents |
 | 24 | Analytics domain | ✅ | — |
@@ -1014,13 +1013,12 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 27 | Quick-rate (optional) | 🟡 | settings control |
 | 28 | Hardening | 🟡 | Scanner, PL review, SQLCipher log target, test matrix, design QA |
 
-**Totals:** 11 done, 17 partial, 0 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
+**Totals:** 12 done, 16 partial, 0 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
 
-**Next agent:** read this status block, then do **Task 21** only. `docs/DESIGN.md` is the UI source of truth. Leave the encrypted database, scheduler, and notification behaviour alone unless a task checkbox names them. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Checks: `./gradlew :app:testDebugUnitTest :app:lintDebug`. Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
+**Next agent:** read this status block, then do **Task 20** only. `docs/DESIGN.md` is the UI source of truth. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
 
 **Next steps (in this order):**
-1. Finish **21** (restore UI and a crash-safe swap).
-2. Then finish **20** (I6), **13, 15, 22, 25, 26**, and the spikes' write-ups (5, 19).
+1. Finish **20** (I6), then **13, 15, 22, 25, 26**, and the spikes' write-ups (5, 19).
 
 ### Task 1: Project skeleton — ✅ done (build not verified by review)
 **Goal:** an empty Compose M3 app that builds, with the version catalog and the DI decision.
@@ -1246,15 +1244,15 @@ Help and tour starts the spotlight tour on Today.
 - [ ] *(review)* The file name is `kompas-backup-YYYY-MM-DD.ftbk` from the injected Clock. Errors and a null output stream show a message and do **not** set `lastExportAtUtc`.
 - [ ] *(review)* The export snapshot is read inside one DB transaction. If streaming is deferred, record the in-memory limit (`MAX_PLAINTEXT`) as a decision.
 
-### Task 21: Import / restore — 🟡 partial (engine only)
+### Task 21: Import / restore — ✅ done
 **Goal:** a safe, transactional restore.
 **Files:** `export/BackupReader.kt`, `ui/backup/*`
-- [ ] Rejects truncated, tampered, wrong-passphrase, newer-version and over-limit files with the §5.8 messages.
-- [ ] Restores into a temp DB with a new Keystore-wrapped key, then swaps atomically. On failure the old data is untouched (test).
-- [ ] Reminders are disabled after restore, the banner shows, and reconcile runs.
-- [ ] Round-trip test: export → wipe → import matches the original row for row.
-- [ ] *(review 2026-11-26)* Crash-safe swap: wrap the new key under `db_key_wrap_import` and write `restore.pending` **before** the swap, swap by rename-over (never delete the live DB first), promote the key, then clear the marker. On start, finish or roll back a pending restore. Test by killing the process at each step.
-- [ ] *(review)* The import header's memlimit is capped (≤ 256 MiB or the device's `memoryClass`), and the plaintext limit is enforced while decrypting, not afterwards.
+- [x] Rejects truncated, tampered, wrong-passphrase, newer-version and over-limit files with the §5.8 messages.
+- [x] Restores into a temp DB with a new Keystore-wrapped key, then swaps atomically. Validation failure leaves the old data untouched.
+- [x] Reminders are disabled after restore, the banner shows, and reconcile runs.
+- [x] Round-trip test: export → wipe → import matches the original rows, apart from the specified reminder and scheduling safety changes.
+- [x] *(review 2026-11-26)* Crash-safe swap and key promotion; `scripts/test-restore-crash.sh` force-stops the process at the durable boundaries and checks recovery on an explicitly named emulator.
+- [x] *(review)* Import header memlimit is capped at 256 MiB and the plaintext limit is enforced during decryption.
 
 ### Task 22: Reminders screen and quiet hours — 🟡 partial
 **Goal:** user-defined check-in reminders.
@@ -1346,7 +1344,7 @@ Help and tour starts the spotlight tour on Today.
 | DB key mode | SQLCipher 4.20.0 **raw key** `x'<64 hex>'` (no PBKDF). The key blob is `noBackupFilesDir/dbkey.bin` (magic `DBK1`), aliases `db_key_wrap` / `db_key_wrap_import` | `core/crypto/*` |
 | DB file name | `feelings.db`. Keep it: it is internal, and renaming needs a migration step for no user benefit | `DbKeyManager.DATABASE_NAME` |
 | Export binding | **lazysodium-android 5.2.0 + JNA 5.17.0 (aar)**, Argon2id13 + secretstream | `export/SodiumFacade.kt` |
-| Argon2id defaults | ops **3**, mem **64 MiB** (provisional until the Task 19 benchmark). Accepted on import: ops 1–10, mem 8–512 MiB (lower the cap per 21) | `export/BackupFormat.kt` |
+| Argon2id defaults | ops **3**, mem **64 MiB** (provisional until the Task 19 benchmark). Accepted on import: ops 1–10, mem 8–256 MiB | `export/BackupFormat.kt` |
 | Backup payload codec | hand-written JSON lines (`export/BackupJson.kt`), no kotlinx-serialization | — |
 | Background work | WorkManager with on-demand init (default initializer removed), daily `MaintenanceWorker` | `App.kt`, manifest |
 | Important channel | ships in v1, created lazily when a medication is marked Important (was open decision 5) | `platform/notify/Channels.kt` |

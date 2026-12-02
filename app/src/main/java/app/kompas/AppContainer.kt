@@ -17,6 +17,7 @@ import app.kompas.core.result.DbUnavailableException
 import app.kompas.core.time.ZoneProvider
 import app.kompas.data.db.DatabaseFactory
 import app.kompas.data.db.DatabaseHolder
+import app.kompas.data.db.RestoreSwap
 import app.kompas.data.prefs.UiPrefs
 import app.kompas.data.repo.AlarmRepository
 import app.kompas.data.repo.CheckInRepository
@@ -33,6 +34,8 @@ import app.kompas.domain.medication.SaveScheduleUseCase
 import app.kompas.domain.model.AlarmState
 import app.kompas.export.ExportCipher
 import app.kompas.export.SodiumExportCipher
+import app.kompas.export.BackupService
+import app.kompas.export.OpenedBackup
 import app.kompas.platform.alarms.AlarmScheduler
 import app.kompas.platform.notify.Channels
 import app.kompas.platform.notify.NotificationFactory
@@ -45,6 +48,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.time.Clock
 
@@ -83,9 +90,68 @@ class AppContainer(
     val scheduler = AlarmScheduler(
         context, medications, reminders, settings, alarms, notifications, clock, zones,
     )
+    private val restoreGate = Mutex()
+
+    suspend fun <T> withRestoreGuard(block: suspend () -> T): T = restoreGate.withLock { block() }
+
+    suspend fun restore(service: BackupService, backup: OpenedBackup.Ready) = withRestoreGuard {
+        val rawKey = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+        try {
+            // All validation and writes to the temporary database happen before disturbing live data.
+            context.deleteDatabase(RestoreSwap.TEMP_NAME)
+            val staged = service.restore(backup, rawKey)
+            staged.close()
+            withContext(NonCancellable) {
+                try {
+                    scheduler.exclusive {
+                        _dbState.value = null
+                        try {
+                            cancelRegisteredAlarms()
+                            NotificationManagerCompat.from(context).cancelAll()
+                            val result = database.replace { live ->
+                                live?.openHelper?.writableDatabase?.query("PRAGMA wal_checkpoint(TRUNCATE)")?.use {
+                                    check(it.moveToFirst() && it.getInt(0) == 0) { "checkpoint busy" }
+                                }
+                                live?.close()
+                                val swap = RestoreSwap(context, keyManager)
+                                swap.prepare(rawKey)
+                                swap.finish()
+                            }
+                            _dbState.value = when (result) {
+                                is AppResult.Ok -> AppResult.Ok(Unit)
+                                is AppResult.Err -> result
+                            }
+                            check(result is AppResult.Ok)
+                        } catch (thrown: Exception) {
+                            val committedOrPending = keyManager.restoreMarker().exists() ||
+                                !context.getDatabasePath(RestoreSwap.TEMP_NAME).exists()
+                            val reopened = ensureOpenUnlocked()
+                            _dbState.value = reopened
+                            if (!committedOrPending || reopened !is AppResult.Ok) throw thrown
+                        }
+                    }
+                    restoreGeneration.update { it + 1 }
+                } finally {
+                    if (isReady()) {
+                        runCatching {
+                            val important = medications.medications().any { med ->
+                                medications.versions(med.id).any { it.importance == app.kompas.domain.model.MedImportance.IMPORTANT }
+                            }
+                            Channels.ensure(context, important)
+                            scheduler.reconcile("restore")
+                        }.onFailure { _backgroundFailures.update { count -> count + 1 } }
+                    }
+                }
+            }
+        } finally {
+            rawKey.fill(0)
+        }
+    }
 
     private val _dbState = MutableStateFlow<AppResult<Unit>?>(null)
     val dbState: StateFlow<AppResult<Unit>?> = _dbState
+    val restoreNotice = MutableStateFlow<Int?>(null)
+    val restoreGeneration = MutableStateFlow(0)
 
     fun start() {
         appScope.launch {
@@ -104,7 +170,10 @@ class AppContainer(
         }
     }
 
-    suspend fun ensureOpen(): AppResult<Unit> {
+    suspend fun ensureOpen(): AppResult<Unit> = withRestoreGuard { ensureOpenUnlocked() }
+
+    /** Caller holds [restoreGate]. */
+    internal suspend fun ensureOpenUnlocked(): AppResult<Unit> {
         val opened = when (val result = database.open()) {
             is AppResult.Ok -> AppResult.Ok(Unit)
             is AppResult.Err -> result
@@ -122,7 +191,7 @@ class AppContainer(
         }
     }
 
-    suspend fun deleteAll() {
+    suspend fun deleteAll() = withRestoreGuard {
         runCatching { cancelRegisteredAlarms() }
         NotificationManagerCompat.from(context).cancelAll()
         runCatching { database.closeAndDrop() }

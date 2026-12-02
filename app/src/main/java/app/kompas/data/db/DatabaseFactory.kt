@@ -14,6 +14,11 @@ object DatabaseFactory {
         context: Context,
         keyManager: DbKeyManager,
     ): AppResult<AppDatabase> {
+        try {
+            RestoreSwap(context, keyManager).recover()
+        } catch (_: Exception) {
+            return AppResult.Err(app.kompas.core.result.AppError.DbOpenFailed(app.kompas.core.result.DbOpenCause.IO))
+        }
         val loaded = keyManager.loadOrCreate()
         if (loaded is AppResult.Err) return loaded
         val key = (loaded as AppResult.Ok).value
