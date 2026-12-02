@@ -89,7 +89,7 @@ import java.time.temporal.WeekFields
 import java.util.UUID
 
 @Composable
-fun KompasApp(container: AppContainer) {
+fun KompasApp(container: AppContainer, setupPermissionRequest: (((Boolean) -> Unit) -> Unit)? = null) {
     val db by container.dbState.collectAsStateWithLifecycle()
     val onboarded by container.prefs.setupCompleted.collectAsStateWithLifecycle(initialValue = null)
     LaunchedEffect(container) { container.prefs.migrateSetup() }
@@ -108,7 +108,7 @@ fun KompasApp(container: AppContainer) {
         }
         is AppResult.Ok -> when (onboarded) {
             null -> Text(stringResource(R.string.loading), modifier = Modifier.padding(24.dp))
-            false -> SetupScreen(container)
+            false -> SetupScreen(container, setupPermissionRequest)
             true -> Shell(container)
         }
     }

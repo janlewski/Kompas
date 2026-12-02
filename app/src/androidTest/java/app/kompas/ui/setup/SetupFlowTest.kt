@@ -44,11 +44,11 @@ class SetupFlowTest {
         container.reminders.delete(java.util.UUID.nameUUIDFromBytes("kompas-setup-reminder".toByteArray()).toString())
     }
 
-    private fun show(material: KompasMaterial = KompasMaterial.Solid, fontScale: Float = 1f) {
+    private fun show(material: KompasMaterial = KompasMaterial.Solid, fontScale: Float = 1f, denyPermission: Boolean = false) {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                KompasTheme(theme = ThemePref.LIGHT, material = material) { KompasApp(container) }
+                KompasTheme(theme = ThemePref.LIGHT, material = material) { KompasApp(container, if (denyPermission) ({ result -> result(false) }) else null) }
             }
         }
         compose.waitUntil(10000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag("setup_forward")).fetchSemanticsNodes().isNotEmpty() }
@@ -82,7 +82,7 @@ class SetupFlowTest {
     }
 
     @Test fun denialShowsTodaySnackbar() {
-        show()
+        show(denyPermission = true)
         compose.onNodeWithTag("setup_forward").performClick()
         compose.mainClock.advanceTimeBy(800)
         compose.onNodeWithTag("setup_forward").performClick()
@@ -91,16 +91,6 @@ class SetupFlowTest {
         compose.onNodeWithText("09:00").performClick()
         compose.onNodeWithText(text(R.string.setup_notif_rationale)).assertIsDisplayed()
         compose.onNodeWithTag("setup_forward").performClick()
-        var denied = false
-        repeat(30) {
-            if (!denied) {
-                val root = instrumentation.uiAutomation.rootInActiveWindow
-                val buttons = root?.findAccessibilityNodeInfosByViewId("com.android.permissioncontroller:id/permission_deny_button").orEmpty()
-                if (buttons.isNotEmpty()) denied = buttons.first().performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
-                if (!denied) Thread.sleep(200)
-            }
-        }
-        check(denied) { "Notification permission dialog did not appear" }
         compose.waitUntil(10000) { compose.onAllNodes(androidx.compose.ui.test.hasText(text(R.string.notif_denied_snackbar))).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(text(R.string.notif_denied_snackbar)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.menu_status)).assertIsDisplayed()

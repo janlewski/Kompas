@@ -72,7 +72,7 @@ private const val CHOOSING = -2
 private const val NOT_NOW = -3
 
 @Composable
-fun SetupScreen(container: AppContainer) {
+fun SetupScreen(container: AppContainer, permissionRequest: (((Boolean) -> Unit) -> Unit)? = null) {
     val savedDraft by container.prefs.setupDraft.collectAsStateWithLifecycle(initialValue = null)
     var page by remember { mutableIntStateOf(-1) }
     var reminder by remember { mutableIntStateOf(UNANSWERED) }
@@ -183,7 +183,8 @@ fun SetupScreen(container: AppContainer) {
                             if (page < 2) move(page + 1) else {
                                 view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                                 finishing = true
-                                if (reminder >= 0 && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                if (reminder >= 0 && permissionRequest != null) permissionRequest { granted -> finish(!granted) }
+                                else if (reminder >= 0 && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                                 else finish(false)
                             }
                         }
