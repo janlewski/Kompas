@@ -6,6 +6,7 @@
 > **UI source of truth: `DESIGN.md`** (tokens, materials, components, screens, motion, accessibility, and the PL/EN string table with resource keys). This file owns data, privacy, notifications, crypto, analytics and the task order.
 
 ### Changelog
+- **2026-12-02:** History interaction refinement: check-in and sleep rows open directly for editing, with deletion in the form. A contextual medication sheet shows the current status and single-select outcomes; deletion uses a specific confirmation.
 - **2026-12-02:** Task 13. History groups check-ins, sleep and dose outcomes by their saved local dates, pages through day ranges, and supports filters, edits and confirmed deletion. Check-in and sleep edits reuse Today; dose corrections append superseding events. The 730-day emulator test reaches the oldest rows and records a real-swipe frame sample. Glass frame timings and low-end SQLCipher open time remain unmeasured.
 - **2026-12-02:** Today follow-up: opening Notes scrolls the expanded card into view; Save has matching 12 dp top/bottom padding. Notes resize and scroll above the keyboard, Save has at least 12 dp of keyboard spacing, and optional pain uses a discrete 0–10 slider with Clear pain.
 - **2026-12-01:** Task 10. Today is the designed check-in: sleep chips with an Other sheet and Same as yesterday, rating rows with a visible choice and a header echo, Same as last time with a localised time, notes with pain and symptom tags, and a Save bar fixed above the nav. Undo lasts 5 seconds, clears the form at once, and removes the check-in and the sleep row from that tap. The draft is kept in `rememberSaveable`. The low-end and mid-range glass frame times are still unmeasured.
@@ -502,7 +503,7 @@ Validation:
 ### 5.3 History / timeline
 - A reverse-chronological list grouped by local date.
 - Each day shows its sleep, its check-ins (time, three compact value labels, note snippet, tags, pain) and its dose outcomes (taken / skipped / don't remember / no record).
-- Tapping an item offers edit or delete. Check-in and sleep edits use the Today form; dose edits use outcome controls. Delete asks for confirmation and says it is permanent.
+- Tapping a check-in or sleep row opens its Today edit form directly, with Delete entry at the bottom. A dose row opens a contextual status sheet with a separate Delete record action where applicable. Delete asks for confirmation and says it is permanent.
 - Filter chips: All · Check-ins · Sleep · Medication.
 - Empty state: "Nothing yet. Your entries will appear here."
 - Paging: load day ranges using a date keyset. Standalone dose events are loaded once to resolve their correction chains and local dates; scheduled dose events are loaded with each range.

@@ -4,7 +4,15 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.view.FrameMetrics
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -12,6 +20,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -76,16 +85,19 @@ class HistoryRouteTest {
         compose.waitUntil(15000) { compose.onAllNodesWithText(note).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(context.getString(R.string.filter_checkins)).performClick()
         compose.onNodeWithText(note).assertIsDisplayed().performClick()
-        compose.onNodeWithText(context.getString(R.string.action_edit)).performClick()
+        compose.onNodeWithTag(TodayTags.SCREEN).assertIsDisplayed()
         compose.onNodeWithTag(TodayTags.rating("stress", 4)).performClick()
         compose.onNodeWithTag(TodayTags.SAVE).performClick()
         compose.waitUntil(15000) { runBlocking { container.checkIns.find(id)?.stress == 4 } }
         assertEquals(4, runBlocking { container.checkIns.find(id)?.stress })
         compose.waitUntil(15000) { compose.onAllNodesWithText(note).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(note).performClick()
-        compose.onNodeWithText(context.getString(R.string.action_delete)).performClick()
-        compose.onNodeWithText(context.getString(R.string.history_delete_confirm)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.action_delete)).performClick()
+        compose.onNodeWithTag("history-delete-entry").performScrollTo().performClick()
+        compose.onNodeWithText(context.getString(R.string.history_delete_checkin_title)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.action_cancel)).performClick()
+        assertEquals(4, runBlocking { container.checkIns.find(id)?.stress })
+        compose.onNodeWithTag("history-delete-entry").performScrollTo().performClick()
+        compose.onNodeWithTag("history-confirm-delete").performClick()
         compose.waitUntil(15000) { runBlocking { container.checkIns.find(id) == null } }
     }
 
@@ -120,14 +132,14 @@ class HistoryRouteTest {
             val row = "history-row-sleep:$sleepId"
             compose.waitUntil(15000) { compose.onAllNodesWithTag(row).fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithTag(row).performClick()
-            compose.onNodeWithText(context.getString(R.string.action_edit)).performClick()
             compose.onNodeWithTag(TodayTags.preset(480)).performClick()
             compose.onNodeWithTag(TodayTags.SAVE).performClick()
             compose.waitUntil(15000) { runBlocking { container.sleep.find(date)?.durationMinutes == 480 } }
             compose.waitUntil(15000) { compose.onAllNodesWithTag(row).fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithTag(row).performClick()
-            compose.onNodeWithText(context.getString(R.string.action_delete)).performClick()
-            compose.onNodeWithText(context.getString(R.string.action_delete)).performClick()
+            compose.onNodeWithTag("history-delete-entry").performScrollTo().performClick()
+            compose.onNodeWithText(context.getString(R.string.history_delete_sleep_title)).assertIsDisplayed()
+            compose.onNodeWithTag("history-confirm-delete").performClick()
             compose.waitUntil(15000) { runBlocking { container.sleep.find(date) == null } }
         } finally {
             runBlocking { container.sleep.delete(sleepId) }
@@ -190,14 +202,23 @@ class HistoryRouteTest {
             }
         }
         try {
-            compose.setContent { KompasTheme(theme = ThemePref.LIGHT) { HistoryRoute(container) } }
+            compose.setContent {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                    KompasTheme(theme = ThemePref.LIGHT) { HistoryRoute(container) }
+                }
+            }
             compose.onNodeWithText(context.getString(R.string.filter_medication)).performClick()
             val row = "history-row-occurrence:$occurrenceId"
             compose.waitUntil(15000) { compose.onAllNodesWithTag(row).fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithTag(row).assertTextContains(context.getString(R.string.outcome_none))
             compose.onNodeWithTag(row).performClick()
-            compose.onNodeWithText(context.getString(R.string.action_edit)).performClick()
-            compose.onNodeWithText(context.getString(R.string.outcome_skipped)).performClick()
+            compose.onAllNodesWithText(name).assertCountEquals(2)
+            compose.onNodeWithText(context.getString(R.string.history_current_status, context.getString(R.string.outcome_none))).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("history-dose-delete").assertDoesNotExist()
+            compose.onNodeWithTag("history-dose-save").performScrollTo().assertIsNotEnabled()
+            compose.onNodeWithTag("history-dose-status-SKIPPED").performScrollTo().assertHeightIsAtLeast(48.dp).performClick().assertIsSelected()
+            compose.onNodeWithTag("history-dose-save").performScrollTo().performClick()
             compose.waitUntil(15000) { runBlocking { container.medications.eventsFor(listOf(occurrenceId)).count { it.status != app.kompas.domain.model.DoseStatus.SNOOZED } == 1 } }
             compose.waitUntil(15000) {
                 runCatching {
@@ -206,8 +227,9 @@ class HistoryRouteTest {
                 }.getOrDefault(false)
             }
             compose.onNodeWithTag(row).performClick()
-            compose.onNodeWithText(context.getString(R.string.action_edit)).performClick()
-            compose.onNodeWithText(context.getString(R.string.outcome_unknown)).performClick()
+            compose.onNodeWithTag("history-dose-status-SKIPPED").assertIsSelected()
+            compose.onNodeWithTag("history-dose-status-UNKNOWN").performScrollTo().performClick().assertIsSelected()
+            compose.onNodeWithTag("history-dose-save").performScrollTo().performClick()
             compose.waitUntil(15000) { runBlocking { container.medications.eventsFor(listOf(occurrenceId)).count { it.status != app.kompas.domain.model.DoseStatus.SNOOZED } == 2 } }
             val events = runBlocking { container.medications.eventsFor(listOf(occurrenceId)) }
             assertEquals(
@@ -221,11 +243,17 @@ class HistoryRouteTest {
                 }.getOrDefault(false)
             }
             compose.onNodeWithTag(row).performClick()
-            compose.onNodeWithText(context.getString(R.string.action_edit)).performClick()
-            compose.onNodeWithText(context.getString(R.string.outcome_taken)).performClick()
-            androidx.test.espresso.Espresso.onView(
-                androidx.test.espresso.matcher.ViewMatchers.withText(android.R.string.ok),
-            ).perform(androidx.test.espresso.action.ViewActions.click())
+            compose.onNodeWithTag("history-dose-status-TAKEN").performScrollTo().performClick()
+            compose.onNodeWithTag("history-dose-save").performScrollTo().performClick()
+            compose.onNodeWithText(context.getString(R.string.history_time_taken)).assertIsDisplayed()
+            compose.onNodeWithText(context.getString(R.string.action_back)).performScrollTo().performClick()
+            compose.onNodeWithTag("history-dose-status-TAKEN").performScrollTo().assertIsSelected()
+            assertEquals(2, runBlocking {
+                container.medications.eventsFor(listOf(occurrenceId))
+                    .count { it.status != app.kompas.domain.model.DoseStatus.SNOOZED }
+            })
+            compose.onNodeWithTag("history-dose-save").performScrollTo().performClick()
+            compose.onNodeWithTag("history-time-save").performScrollTo().performClick()
             compose.waitUntil(15000) { runBlocking { container.medications.eventsFor(listOf(occurrenceId)).count { it.status != app.kompas.domain.model.DoseStatus.SNOOZED } == 3 } }
             val corrected = runBlocking { container.medications.eventsFor(listOf(occurrenceId)) }
             val taken = corrected.single { it.status == app.kompas.domain.model.DoseStatus.TAKEN }
@@ -238,8 +266,9 @@ class HistoryRouteTest {
                 }.getOrDefault(false)
             }
             compose.onNodeWithTag(row).performClick()
-            compose.onNodeWithText(context.getString(R.string.action_delete)).performClick()
-            compose.onNodeWithText(context.getString(R.string.action_delete)).performClick()
+            compose.onNodeWithTag("history-dose-delete").performScrollTo().performClick()
+            compose.onNodeWithText(context.getString(R.string.history_delete_scheduled)).assertIsDisplayed()
+            compose.onNodeWithTag("history-confirm-delete").performClick()
             compose.waitUntil(15000) { runBlocking { container.medications.eventsFor(listOf(occurrenceId)).all { it.status == app.kompas.domain.model.DoseStatus.SNOOZED } } }
             assertEquals(
                 listOf(app.kompas.domain.model.DoseStatus.SNOOZED),

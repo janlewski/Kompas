@@ -389,7 +389,9 @@ If a target is hidden because its tile is off, skip that step silently and renum
   - **Check-in:** tags "Stress · Low", "Physical · Good", "Mental · OK" in `surfaceContainerHighest`, 12 dp corners, `labelMedium`. Symptom tags use the same style. The note snippet is `bodyMedium`, max 2 lines.
   - **Sleep:** "Sleep · 7 h 30 min".
   - **Dose:** the medication name (`bodyMedium`), then a status chip. "Taken 08:12" uses `primaryContainer`. "Skipped" and "Don't remember" are neutral. **"No record" is neutral.** Never write "Missed".
-- Tapping a row offers edit or delete, with a confirm sheet. Check-in and sleep edits use the Today form. Dose edits record a status or append a correction, with a time picker for Taken; deleting an outcome removes its recorded outcome chain while keeping snoozes and the scheduled occurrence. An unrecorded scheduled occurrence offers recording but no delete action.
+- Tapping a check-in or sleep row opens the Today form directly in edit mode. A secondary Delete entry action at the bottom of the form opens a confirmation sheet with a permanent-deletion explanation.
+- Tapping a dose opens a contextual sheet with the medication name, date, time and current status. Taken, Skipped and Don't remember are full-width single-select rows with a visible selected state; Save applies a change, and Taken opens a time picker. A recorded outcome has a separate Delete record action and confirmation. Deleting it removes its recorded outcome chain while keeping snoozes and the scheduled occurrence; an unrecorded scheduled occurrence has no delete action. The confirmation explains that the scheduled dose will remain with no record.
+- History action and confirmation sheets use the opaque sheet surface in both materials so entry details remain readable when window blur is ineffective.
 - Empty state: `history_empty`.
 
 ### 6.3 Trends
@@ -638,7 +640,17 @@ Rules:
 | `outcome_unknown` | Don't remember | Nie pamiętam |
 | `outcome_none` | No record | Brak wpisu |
 | `history_empty` | Nothing yet. Your entries will appear here. | Na razie nic. Tu pojawią się Twoje wpisy. |
-| `history_delete_confirm` | Delete this entry? This can't be undone. | Usunąć ten wpis? Tego nie da się cofnąć. |
+| `history_delete_entry` | Delete entry | Usuń wpis |
+| `history_delete_record` | Delete record | Usuń zapis |
+| `history_delete_checkin_title` | Delete this check-in? | Usunąć ten wpis? |
+| `history_delete_sleep_title` | Delete this sleep record? | Usunąć ten zapis snu? |
+| `history_delete_dose_title` | Delete this dose record? | Usunąć ten zapis dawki? |
+| `history_delete_permanent` | This can't be undone. | Tego nie da się cofnąć. |
+| `history_delete_scheduled` | The scheduled dose will remain with no record. This can't be undone. | Zaplanowana dawka pozostanie bez wpisu. Tego nie da się cofnąć. |
+| `history_dose_datetime` | %1$s · %2$s | %1$s · %2$s |
+| `history_current_status` | Current status: %1$s | Obecny status: %1$s |
+| `history_choose_status` | Choose a status | Wybierz status |
+| `history_time_taken` | Time taken | Godzina przyjęcia |
 
 ### 10.6 Trends
 | Key | EN | PL (draft) |

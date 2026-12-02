@@ -3,6 +3,9 @@ package app.kompas.ui.history
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,15 +21,21 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -40,11 +49,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,14 +77,15 @@ import app.kompas.domain.model.TILE_NOTES
 import app.kompas.domain.model.TILE_PHYSICAL
 import app.kompas.domain.model.TILE_SLEEP
 import app.kompas.domain.model.TILE_STRESS
+import app.kompas.ui.components.TextPill
 import app.kompas.ui.today.SaveFeedback
 import app.kompas.ui.today.TodayDraft
 import app.kompas.ui.today.TodayScreen
-import app.kompas.ui.today.TodaySheet
 import app.kompas.ui.today.TodayState
 import app.kompas.ui.today.displayLabel
 import app.kompas.ui.today.toCheckInDraft
 import app.kompas.ui.tour.LocalTour
+import app.kompas.ui.theme.KompasFullShape
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -127,6 +139,7 @@ private suspend fun loadPage(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryRoute(container: AppContainer) {
     var generation by remember { mutableIntStateOf(0) }
@@ -136,10 +149,9 @@ fun HistoryRoute(container: AppContainer) {
     var loading by remember { mutableStateOf(true) }
     var failure by remember { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf(HistoryFilter.ALL) }
-    var selected by remember { mutableStateOf<HistoryEntry?>(null) }
+    var selected by remember { mutableStateOf<HistoryEntry.Dose?>(null) }
     var editing by remember { mutableStateOf<HistoryEntry?>(null) }
     var confirming by remember { mutableStateOf(false) }
-    var doseEditing by remember { mutableStateOf(false) }
     var actionBusy by remember { mutableStateOf(false) }
     var actionError by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -279,7 +291,7 @@ fun HistoryRoute(container: AppContainer) {
                 items(visible, key = { it.date.toString() }) { day ->
                     HistoryDayCard(day, today, context, onSelect = {
                         actionError = false
-                        selected = it
+                        if (it is HistoryEntry.Dose) selected = it else editing = it
                     })
                 }
                 if (loading || before != null) item { CircularProgressIndicator(Modifier.padding(12.dp)) }
@@ -288,162 +300,214 @@ fun HistoryRoute(container: AppContainer) {
     }
     val androidContext = LocalContext.current
     selected?.let { row ->
-        if (!confirming && !doseEditing) {
-            AlertDialog(
-                onDismissRequest = { selected = null },
-                title = { Text(stringResource(R.string.history_entry_actions)) },
-                text = { if (actionError) Text(stringResource(R.string.history_action_failed)) },
-                confirmButton = {
-                    TextButton(enabled = !actionBusy, onClick = {
-                        selected = null
-                        if (row is HistoryEntry.Dose) {
-                            selected = row
-                            doseEditing = true
-                        } else {
-                            editing = row
+        val old = row.outcome.event
+        val zone = old?.zoneId ?: row.occurrence?.zoneId ?: container.zones.zoneId()
+        val initialStatus = when (row.outcome.kind) {
+            DoseOutcomeKind.TAKEN -> DoseStatus.TAKEN
+            DoseOutcomeKind.SKIPPED -> DoseStatus.SKIPPED
+            DoseOutcomeKind.UNKNOWN -> DoseStatus.UNKNOWN
+            DoseOutcomeKind.NO_RECORD -> null
+        }
+        var choice by remember(row.key) { mutableStateOf(initialStatus) }
+        var pickingTime by remember(row.key) { mutableStateOf(false) }
+        val locales = LocalConfiguration.current.locales
+        val locale = if (locales.isEmpty) Locale.US else locales[0]
+        val date = row.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
+        val time = row.occurrence?.localTime ?: row.sortAt.atZone(zone).toLocalTime()
+        val initialTime = old?.actualAtUtc?.atZone(zone)?.toLocalTime() ?: time
+        val timePicker = rememberTimePickerState(
+            initialHour = initialTime.hour,
+            initialMinute = initialTime.minute,
+            is24Hour = android.text.format.DateFormat.is24HourFormat(androidContext),
+        )
+        val timeText = time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
+        val statusText = when (row.outcome.kind) {
+            DoseOutcomeKind.TAKEN -> old?.actualAtUtc?.let {
+                stringResource(R.string.history_taken_at, it.atZone(zone).toLocalTime().format(
+                    DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale),
+                ))
+            } ?: stringResource(R.string.outcome_taken)
+            DoseOutcomeKind.SKIPPED -> stringResource(R.string.outcome_skipped)
+            DoseOutcomeKind.UNKNOWN -> stringResource(R.string.outcome_unknown)
+            DoseOutcomeKind.NO_RECORD -> stringResource(R.string.outcome_none)
+        }
+        fun record(status: DoseStatus, at: Instant?) {
+            if (actionBusy) return
+            actionBusy = true
+            scope.launch {
+                try {
+                    container.recordDose.record(
+                        container.ids.newId(), row.medicationId, row.occurrence?.id, status, at, zone,
+                        old?.actualDoseAmount, old?.actualDoseUnit, null, DoseSource.APP, old?.id,
+                    )
+                    selected = null
+                    generation++
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    actionError = true
+                } finally {
+                    actionBusy = false
+                }
+            }
+        }
+        HistorySheet(
+            visible = !confirming && !pickingTime,
+            title = context?.names?.get(row.medicationId).orEmpty(),
+            onDismiss = { if (!actionBusy) selected = null },
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    stringResource(R.string.history_dose_datetime, date, timeText),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    stringResource(R.string.history_current_status, statusText),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(stringResource(R.string.history_choose_status), style = MaterialTheme.typography.titleSmall)
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(
+                        DoseStatus.TAKEN to R.string.outcome_taken,
+                        DoseStatus.SKIPPED to R.string.outcome_skipped,
+                        DoseStatus.UNKNOWN to R.string.outcome_unknown,
+                    ).forEach { (status, label) ->
+                        val checked = choice == status
+                        Surface(
+                            shape = MaterialTheme.shapes.large,
+                            color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                    .testTag("history-dose-status-${status.name}")
+                                    .selectable(selected = checked, enabled = !actionBusy, role = Role.RadioButton) { choice = status }
+                                    .padding(horizontal = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RadioButton(selected = checked, onClick = null, enabled = !actionBusy)
+                                Text(stringResource(label), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyLarge)
+                            }
                         }
-                    }) { Text(stringResource(R.string.action_edit)) }
-                },
-                dismissButton = {
-                    if (row !is HistoryEntry.Dose || row.outcome.event != null) {
-                        TextButton(
-                            enabled = !actionBusy,
-                            onClick = { confirming = true },
-                        ) { Text(stringResource(R.string.action_delete)) }
+                    }
+                }
+                if (actionError) Text(stringResource(R.string.history_action_failed))
+                HistoryPrimaryAction(
+                    text = stringResource(R.string.action_save),
+                    enabled = !actionBusy && choice != null && (choice != initialStatus || choice == DoseStatus.TAKEN),
+                    modifier = Modifier.fillMaxWidth().testTag("history-dose-save"),
+                    onClick = {
+                        val status = choice ?: return@HistoryPrimaryAction
+                        if (status == DoseStatus.TAKEN) {
+                            pickingTime = true
+                        } else {
+                            record(status, null)
+                        }
+                    },
+                )
+                if (old != null) {
+                    TextPill(
+                        text = stringResource(R.string.history_delete_record),
+                        enabled = !actionBusy,
+                        modifier = Modifier.fillMaxWidth().testTag("history-dose-delete"),
+                        onClick = { confirming = true },
+                    )
+                }
+                TextPill(
+                    text = stringResource(R.string.action_cancel),
+                    enabled = !actionBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { selected = null },
+                )
+            }
+        }
+        HistorySheet(
+            visible = pickingTime && !confirming,
+            title = stringResource(R.string.history_time_taken),
+            onDismiss = { if (!actionBusy) pickingTime = false },
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TimePicker(state = timePicker, modifier = Modifier.align(Alignment.CenterHorizontally))
+                if (actionError) Text(stringResource(R.string.history_action_failed))
+                HistoryPrimaryAction(
+                    text = stringResource(R.string.action_save),
+                    enabled = !actionBusy,
+                    modifier = Modifier.fillMaxWidth().testTag("history-time-save"),
+                    onClick = {
+                        record(DoseStatus.TAKEN, row.date.atTime(timePicker.hour, timePicker.minute).atZone(zone).toInstant())
+                    },
+                )
+                TextPill(
+                    text = stringResource(R.string.action_back),
+                    enabled = !actionBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { pickingTime = false },
+                )
+            }
+        }
+        HistorySheet(
+            visible = confirming,
+            title = stringResource(R.string.history_delete_dose_title),
+            onDismiss = { if (!actionBusy) confirming = false },
+        ) {
+            Text(
+                stringResource(if (row.occurrence == null) R.string.history_delete_permanent else R.string.history_delete_scheduled),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (actionError) Text(stringResource(R.string.history_action_failed))
+            HistoryPrimaryAction(
+                text = stringResource(R.string.action_delete),
+                enabled = !actionBusy,
+                modifier = Modifier.fillMaxWidth().testTag("history-confirm-delete"),
+                onClick = {
+                    actionBusy = true
+                    scope.launch {
+                        try {
+                            val ids = if (row.occurrence != null) {
+                                container.medications.eventsFor(listOf(row.occurrence.id)).map { it.id }
+                            } else {
+                                standaloneChain(row, context?.events.orEmpty()).map { it.id }
+                            }
+                            container.medications.deleteOutcomeEvents(ids)
+                            confirming = false
+                            selected = null
+                            generation++
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            actionError = true
+                        } finally {
+                            actionBusy = false
+                        }
                     }
                 },
             )
-        }
-        TodaySheet(visible = confirming, title = stringResource(R.string.history_delete_confirm), onDismiss = {
-            confirming = false
-        }) {
-            TextButton(enabled = !actionBusy, onClick = {
-                actionBusy = true
-                confirming = false
-                scope.launch {
-                    try {
-                        when (row) {
-                            is HistoryEntry.Check -> container.checkIns.delete(row.value.id)
-                            is HistoryEntry.Sleep -> container.sleep.delete(row.value.id)
-                            is HistoryEntry.Dose -> {
-                                val all = context?.events.orEmpty()
-                                val ids =
-                                    if (row.occurrence != null) {
-                                        container.medications.eventsFor(listOf(row.occurrence.id)).map { it.id }
-                                    } else {
-                                        standaloneChain(row, all).map { it.id }
-                                    }
-                                container.medications.deleteOutcomeEvents(ids)
-                            }
-                        }
-                        selected = null
-                        generation++
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        actionError = true
-                    } finally {
-                        actionBusy = false
-                    }
-                }
-            }) { Text(stringResource(R.string.action_delete)) }
-            TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.action_cancel)) }
-        }
-        if (doseEditing && row is HistoryEntry.Dose) {
-            AlertDialog(
-                onDismissRequest = {
-                    doseEditing = false
-                    selected = null
-                },
-                title = { Text(stringResource(R.string.history_dose_edit)) },
-                text = {
-                    Column {
-                        listOf(
-                            DoseStatus.TAKEN to R.string.outcome_taken,
-                            DoseStatus.SKIPPED to R.string.outcome_skipped,
-                            DoseStatus.UNKNOWN to R.string.outcome_unknown,
-                        ).forEach { (status, label) ->
-                            TextButton(enabled = !actionBusy, onClick = {
-                                val old = row.outcome.event
-                                val zone = old?.zoneId ?: row.occurrence?.zoneId ?: container.zones.zoneId()
-
-                                fun record(at: Instant?) {
-                                    if (actionBusy) return
-                                    actionBusy = true
-                                    scope.launch {
-                                        try {
-                                            container.recordDose.record(
-                                                container.ids.newId(),
-                                                row.medicationId,
-                                                row.occurrence?.id,
-                                                status,
-                                                at,
-                                                zone,
-                                                old?.actualDoseAmount,
-                                                old?.actualDoseUnit,
-                                                null,
-                                                DoseSource.APP,
-                                                old?.id,
-                                            )
-                                            doseEditing = false
-                                            selected = null
-                                            generation++
-                                        } catch (
-                                            cancelled: CancellationException,
-                                        ) {
-                                            throw cancelled
-                                        } catch (_: Exception) {
-                                            actionError = true
-                                            doseEditing = false
-                                        } finally {
-                                            actionBusy = false
-                                        }
-                                    }
-                                }
-                                if (status == DoseStatus.TAKEN) {
-                                    val time =
-                                        old?.actualAtUtc?.atZone(zone)?.toLocalTime()
-                                            ?: row.occurrence?.localTime ?: container.clock
-                                            .instant()
-                                            .atZone(zone)
-                                            .toLocalTime()
-                                    actionBusy = true
-                                    android.app
-                                        .TimePickerDialog(
-                                            androidContext,
-                                            { _, hour, minute ->
-                                                actionBusy = false
-                                                record(
-                                                    row.date
-                                                        .atTime(hour, minute)
-                                                        .atZone(zone)
-                                                        .toInstant(),
-                                                )
-                                            },
-                                            time.hour,
-                                            time.minute,
-                                            android.text.format.DateFormat.is24HourFormat(
-                                                androidContext,
-                                            ),
-                                        ).apply {
-                                            setOnCancelListener { actionBusy = false }
-                                        }.show()
-                                } else {
-                                    record(null)
-                                }
-                            }) { Text(stringResource(label)) }
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        doseEditing = false
-                        selected = null
-                    }) { Text(stringResource(R.string.action_cancel)) }
-                },
+            TextPill(
+                text = stringResource(R.string.action_cancel),
+                enabled = !actionBusy,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { confirming = false },
             )
         }
     }
+}
+
+@Composable
+private fun HistoryPrimaryAction(text: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 56.dp),
+        shape = KompasFullShape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = colors.primary,
+            contentColor = colors.onPrimary,
+            disabledContainerColor = colors.surfaceContainerHighest,
+            disabledContentColor = colors.outline,
+        ),
+    ) { Text(text) }
 }
 
 private fun standaloneChain(
@@ -679,7 +743,11 @@ private fun HistoryEdit(
     onBack: () -> Unit,
     onSaved: () -> Unit,
 ) {
-    BackHandler(onBack = onBack)
+    var confirmingDelete by rememberSaveable(entry.key) { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    var deleteError by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    BackHandler(enabled = !confirmingDelete && !deleting, onBack = onBack)
     val resources = LocalResources.current
     var currentTags by remember(entry.key) {
         val selected = (entry as? HistoryEntry.Check)?.value?.tagIds.orEmpty()
@@ -779,8 +847,55 @@ private fun HistoryEdit(
                             }
                         }
                     },
+                    footer = {
+                        TextButton(
+                            enabled = !state.saving && !state.undoPending && !deleting,
+                            onClick = { deleteError = false; confirmingDelete = true },
+                            modifier = Modifier.fillMaxWidth().testTag("history-delete-entry"),
+                        ) { Text(stringResource(R.string.history_delete_entry)) }
+                    },
                 )
             }
         }
+    }
+    HistorySheet(
+        visible = confirmingDelete,
+        title = stringResource(if (check != null) R.string.history_delete_checkin_title else R.string.history_delete_sleep_title),
+        onDismiss = { if (!deleting) confirmingDelete = false },
+    ) {
+        Text(
+            stringResource(R.string.history_delete_permanent),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (deleteError) Text(stringResource(R.string.history_action_failed))
+        HistoryPrimaryAction(
+            text = stringResource(R.string.action_delete),
+            enabled = !deleting,
+            modifier = Modifier.fillMaxWidth().testTag("history-confirm-delete"),
+            onClick = {
+                deleting = true
+                scope.launch {
+                    try {
+                        if (check != null) container.checkIns.delete(check.id)
+                        if (sleep != null) container.sleep.delete(sleep.id)
+                        confirmingDelete = false
+                        onSaved()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        deleteError = true
+                    } finally {
+                        deleting = false
+                    }
+                }
+            },
+        )
+        TextPill(
+            text = stringResource(R.string.action_cancel),
+            enabled = !deleting,
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { confirmingDelete = false },
+        )
     }
 }

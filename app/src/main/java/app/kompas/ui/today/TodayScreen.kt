@@ -93,6 +93,7 @@ fun TodayScreen(
     onSave: suspend (TodayDraft) -> SaveFeedback,
     onUndo: suspend () -> Boolean,
     onCreateTag: suspend (String) -> SymptomTag?,
+    footer: @Composable () -> Unit = {},
 ) {
     val draft = state.draft
     val chrome = LocalShellChrome.current
@@ -243,6 +244,7 @@ fun TodayScreen(
                         },
                     ) }
                 }
+                footer()
             }
             Column(
                 modifier = Modifier
