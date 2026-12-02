@@ -35,6 +35,10 @@ import app.kompas.domain.model.QuietHours
 import app.kompas.domain.model.ScheduleVersion
 import app.kompas.domain.model.SleepRecord
 import app.kompas.domain.model.SymptomTag
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -50,6 +54,15 @@ class CheckInRepository(private val db: suspend () -> AppDatabase) : CheckInStor
     override suspend fun delete(id: String): Boolean = db().checkInDao().delete(id) > 0
 
     override suspend fun latest(): CheckIn? = db().checkInDao().latest()?.toModel(db())
+
+    fun observeLatestRecordedAt(): Flow<Instant?> = flow {
+        val database = db()
+        emitAll(
+            database.checkInDao().observeLatestRecordedAt().map { millis ->
+                millis?.let(Instant::ofEpochMilli)
+            },
+        )
+    }
 
     override suspend fun find(id: String): CheckIn? = db().checkInDao().find(id)?.toModel(db())
 

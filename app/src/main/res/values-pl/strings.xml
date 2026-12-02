@@ -1,15 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kompas</string>
-    <string name="nav_home">Start</string>
+    <string name="nav_today">Dziś</string>
     <string name="nav_history">Historia</string>
     <string name="nav_trends">Trendy</string>
     <string name="nav_meds">Leki</string>
+    <string name="menu_open">Więcej opcji</string>
     <string name="menu_settings">Ustawienia</string>
     <string name="menu_reminders">Przypomnienia</string>
-    <string name="menu_status">Stan</string>
-    <string name="menu_backup">Kopia</string>
+    <string name="menu_status">Stan powiadomień</string>
+    <string name="menu_backup">Kopia zapasowa</string>
     <string name="menu_help">Numery pomocy</string>
+    <string name="menu_help_tour">Pomoc i przewodnik</string>
+    <string name="action_back">Wstecz</string>
     <string name="action_save">Zapisz</string>
     <string name="action_cancel">Anuluj</string>
     <string name="action_delete">Usuń</string>
@@ -50,6 +53,9 @@
     <string name="onboarding_battery">Android może opóźnić przypomnienia, a wymuszone zatrzymanie aplikacji kasuje je do ponownego otwarcia.</string>
     <string name="permission_denied_hint">Przypomnienia się nie pojawią. Możesz to zmienić w Stanie.</string>
     <string name="today_label">Dziś, %1$s</string>
+    <string name="today_last_checkin">Ostatni wpis: %1$s</string>
+    <string name="today_last_checkin_now">Ostatni wpis: przed chwilą</string>
+    <string name="today_last_checkin_none">Brak wpisów</string>
     <string name="last_check_in_none">Nie ma jeszcze wpisów</string>
     <string name="last_check_in">Ostatni wpis: %1$s</string>
     <string name="tile_sleep">Ilość snu</string>
@@ -263,7 +269,6 @@
     <string name="notif_test_title">Test</string>
     <string name="notif_test_body">To jest powiadomienie testowe.</string>
     <string name="notif_exact_revoked">Dokładne alarmy są wyłączone. Przypomnienia o lekach są przybliżone.</string>
-    <string name="cd_menu">Więcej</string>
     <string name="cd_back">Wstecz</string>
     <plurals name="hours_ago">
         <item quantity="one">%d godzinę temu</item>

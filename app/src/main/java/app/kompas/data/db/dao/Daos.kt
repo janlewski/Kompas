@@ -21,6 +21,7 @@ import app.kompas.data.db.entities.ScheduleTimeEntity
 import app.kompas.data.db.entities.ScheduleVersionEntity
 import app.kompas.data.db.entities.SleepRecordEntity
 import app.kompas.data.db.entities.SymptomTagEntity
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface CheckInDao {
@@ -35,6 +36,9 @@ interface CheckInDao {
 
     @Query("SELECT * FROM check_in ORDER BY recordedAtUtc DESC LIMIT 1")
     suspend fun latest(): CheckInEntity?
+
+    @Query("SELECT recordedAtUtc FROM check_in ORDER BY recordedAtUtc DESC LIMIT 1")
+    fun observeLatestRecordedAt(): Flow<Long?>
 
     @Query("SELECT * FROM check_in WHERE localDate BETWEEN :start AND :end ORDER BY experiencedAtUtc DESC")
     suspend fun between(start: String, end: String): List<CheckInEntity>

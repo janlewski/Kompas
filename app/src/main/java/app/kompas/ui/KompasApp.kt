@@ -14,20 +14,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -35,7 +24,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -53,11 +42,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
 import app.kompas.AppContainer
 import app.kompas.BuildConfig
 import app.kompas.R
@@ -103,10 +87,14 @@ import app.kompas.platform.notify.Channels
 import app.kompas.ui.components.RatingRow
 import app.kompas.ui.components.TileCard
 import app.kompas.ui.keyloss.DatabaseProblemScreen
+import app.kompas.ui.nav.AppNavHost
+import app.kompas.ui.nav.CheckInLine
+import app.kompas.ui.nav.checkInLine
 import app.kompas.ui.notify.NotificationPermissionPrompt
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
+import java.util.Locale
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -114,18 +102,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.temporal.WeekFields
 import java.util.UUID
-
-private object Routes {
-    const val HOME = "home"
-    const val HISTORY = "history"
-    const val TRENDS = "trends"
-    const val MEDS = "meds"
-    const val SETTINGS = "settings"
-    const val REMINDERS = "reminders"
-    const val STATUS = "status"
-    const val BACKUP = "backup"
-    const val HELP = "help"
-}
 
 @Composable
 fun KompasApp(container: AppContainer) {
@@ -148,73 +124,45 @@ fun KompasApp(container: AppContainer) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Shell(container: AppContainer) {
-    val nav = rememberNavController()
-    val backStack by nav.currentBackStackEntryAsState()
-    val route = backStack?.destination?.route ?: Routes.HOME
-    var menu by remember { mutableStateOf(false) }
-    val tabs = listOf(Routes.HOME to R.string.nav_home, Routes.HISTORY to R.string.nav_history, Routes.TRENDS to R.string.nav_trends, Routes.MEDS to R.string.nav_meds)
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
-                actions = {
-                    IconButton(onClick = { menu = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.cd_menu))
-                    }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        MenuItem(R.string.menu_settings) { menu = false; nav.navigate(Routes.SETTINGS) }
-                        MenuItem(R.string.menu_reminders) { menu = false; nav.navigate(Routes.REMINDERS) }
-                        MenuItem(R.string.menu_status) { menu = false; nav.navigate(Routes.STATUS) }
-                        MenuItem(R.string.menu_backup) { menu = false; nav.navigate(Routes.BACKUP) }
-                        MenuItem(R.string.menu_help) { menu = false; nav.navigate(Routes.HELP) }
-                    }
-                },
-            )
-        },
-        bottomBar = {
-            NavigationBar {
-                tabs.forEach { (dest, label) ->
-                    NavigationBarItem(
-                        selected = route == dest,
-                        onClick = {
-                            nav.navigate(dest) {
-                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = {
-                            Icon(
-                                if (dest == Routes.TRENDS) Icons.Default.ShowChart else Icons.Default.Home,
-                                contentDescription = null,
-                            )
-                        },
-                        label = { Text(stringResource(label)) },
-                    )
-                }
-            }
-        },
-    ) { padding ->
-        NavHost(nav, Routes.HOME, Modifier.padding(padding)) {
-            composable(Routes.HOME) { HomeScreen(container) }
-            composable(Routes.HISTORY) { HistoryScreen(container) }
-            composable(Routes.TRENDS) { TrendsScreen(container) }
-            composable(Routes.MEDS) { MedsScreen(container) }
-            composable(Routes.SETTINGS) { SettingsScreen(container) }
-            composable(Routes.REMINDERS) { RemindersScreen(container) }
-            composable(Routes.STATUS) { StatusScreen(container) }
-            composable(Routes.BACKUP) { BackupScreen(container) }
-            composable(Routes.HELP) { HelpScreen() }
+    val zone = container.zones.zoneId()
+    val localeList = LocalConfiguration.current.locales
+    val locale = if (localeList.isEmpty) Locale.US else localeList[0]
+    val today = container.clock.instant().atZone(zone).toLocalDate()
+    val dateLine = remember(today, locale) {
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(today)
+    }
+    var recordedAt by remember { mutableStateOf<Instant?>(null) }
+    var checkInsLoaded by remember { mutableStateOf(false) }
+    LaunchedEffect(container) {
+        container.checkIns.observeLatestRecordedAt().collect { recorded ->
+            recordedAt = recorded
+            checkInsLoaded = true
         }
     }
-}
-
-@Composable
-private fun MenuItem(label: Int, onClick: () -> Unit) {
-    DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = onClick)
+    val checkInText = if (!checkInsLoaded) {
+        ""
+    } else {
+        when (val line = checkInLine(recordedAt, container.clock.instant(), zone, locale)) {
+            CheckInLine.None -> stringResource(R.string.today_last_checkin_none)
+            CheckInLine.JustNow -> stringResource(R.string.today_last_checkin_now)
+            is CheckInLine.At -> stringResource(R.string.today_last_checkin, line.label)
+        }
+    }
+    AppNavHost(
+        dateLine = dateLine,
+        checkInLine = checkInText,
+        today = { HomeScreen(container) },
+        history = { HistoryScreen(container) },
+        trends = { TrendsScreen(container) },
+        meds = { MedsScreen(container) },
+        reminders = { RemindersScreen(container) },
+        status = { StatusScreen(container) },
+        backup = { BackupScreen(container) },
+        settings = { SettingsScreen(container) },
+        help = { HelpScreen() },
+    )
 }
 
 @Composable
