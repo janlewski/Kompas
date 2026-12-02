@@ -2,10 +2,12 @@
 
 > Source of truth for building the MVP. It comes from the plan "Feelings tracker — Android implementation plan" (Grok Bot Page `ba1676c9-615a-466e-8682-88765535cbfe`).
 > Spec language: English. App UI strings: **Polish + English** (EN is the resource fallback, PL is used on Polish devices).
-> Status (2026-12-01): code exists in https://github.com/janlewski/Kompas. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Tasks 3 and 8 are in. Task 9 has the glass and solid policy and drawing; the low-end and mid-range frame-time numbers are still missing. **Next agent: do Task 10 only** (Today, §14) unless you are measuring the Task 9 frame times. Then 11 → 12. Do not redo the fix-up tasks, Task 3 or Task 8. See the **Status** block below and `REVIEW.md`.
+> Status (2026-12-01): code exists in https://github.com/janlewski/Kompas. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Tasks 3, 8 and 10 are in. Task 9 has the glass and solid policy and drawing; the low-end and mid-range frame-time numbers are still missing. **Next agent: do Task 11 only** (setup, §14) unless you are measuring the Task 9 frame times. Then 12. Do not redo the fix-up tasks, Tasks 3, 8, 9 or 10. See the **Status** block below and `REVIEW.md`.
 > **UI source of truth: `DESIGN.md`** (tokens, materials, components, screens, motion, accessibility, and the PL/EN string table with resource keys). This file owns data, privacy, notifications, crypto, analytics and the task order.
 
 ### Changelog
+- **2026-12-02:** Today follow-up: opening Notes scrolls the expanded card into view; Save has matching 12 dp top/bottom padding. Notes resize and scroll above the keyboard, Save has at least 12 dp of keyboard spacing, and optional pain uses a discrete 0–10 slider with Clear pain.
+- **2026-12-01:** Task 10. Today is the designed check-in: sleep chips with an Other sheet and Same as yesterday, rating rows with a visible choice and a header echo, Same as last time with a localised time, notes with pain and symptom tags, and a Save bar fixed above the nav. Undo lasts 5 seconds, clears the form at once, and removes the check-in and the sleep row from that tap. The draft is kept in `rememberSaveable`. The low-end and mid-range glass frame times are still unmeasured.
 - **2026-12-01:** Task 9, except the device frame times. Glass and solid share one layout. Bars blur the recorded page; sheets use window background blur when the system allows it. Increased contrast is `UiModeManager.getContrast() > 0` on API 34+. The low-end and mid-range scroll measurements are still open (`docs/spikes/glass.md`).
 - **2026-12-01:** Task 8. The shell has the four-tab bottom nav, the Today bar (date and last check-in), and the overflow menu. Sub-screens have a back arrow and no bottom nav. Bars, the menu and sheets go through a solid `KompasSurface` until Task 9 adds glass. Help and tour opens the help screen until Task 12 starts the tour.
 - **2026-12-01:** Task 3. Kompas indigo theme from seed `#4C56C3` (Tonal Spot, spec 2021) with the DESIGN §1.1 overrides, plus type, spacing, shapes and `KompasColors`. High contrast is a theme flag. Wallpaper colours work on API 31+ and stay off unless the caller turns them on. The launcher background is `#4C56C3`.
@@ -466,19 +468,22 @@ Tapping the selected choice again clears it.
 
 **Notes tile** (collapsed by default). When expanded it shows:
 - a text field (≤ 2000 chars; the counter appears after 1800),
-- "Ból / Pain 0–10" as 11 optional chips,
+- "Ból / Pain 0–10" as an optional discrete slider with a clear action,
 - symptom tag chips (multi-select, plus "+ Add tag").
 
 **"Same as last time"** (only if the setting is enabled and there was a check-in in the last 7 days):
-- Pre-selects the last check-in's stress, physical and mental values.
-- Shows a persistent banner: "Copied from <time>. Change anything that's different."
-- Values the user does not touch are saved with prov = `REUSED`.
+- A text button in the ratings card header. It is not applied on its own.
+- Tapping it fills the last check-in's stress, physical and mental values.
+- Shows a persistent banner: "Copied from <localised time>. Change anything that's different."
+- Values the user does not touch are saved with prov = `REUSED`. The banner stays until Save, or until every visible rating is cleared.
 
 **Save** (sticky at the bottom).
 - Enabled once at least one tile has a value.
-- After saving: a snackbar "Saved" with "Undo" (5 s), then the form clears and "Last check-in" updates.
+- On tap the form clears at once, then a snackbar "Check-in saved" with "Undo" stays for 5 s. Undo restores that draft and removes the check-in and the sleep row from the tap.
 
-**"Change time" link.** Opens a date/time picker for retrospective entries, up to 7 days back.
+**"Change time" link.** DESIGN §6.1 does not include it, so the Today screen has no separate time control. A check-in is stored at the current time.
+
+**Skip.** DESIGN §3.3 has no Skip chip. Clearing the selected chip leaves sleep empty.
 
 States:
 - empty / partially filled / saving / saved (snackbar)
@@ -987,7 +992,7 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 7 | Check-in and sleep domain | ✅ | — |
 | 8 | App shell | ✅ | Help and tour opens the help screen until Task 12 |
 | 9 | Glass / solid | 🟡 | frame timing on a low-end phone and a mid-range phone |
-| 10 | Today | 🟡 | selected state, header echo, tags, Other sheet, Save bar, Undo fix (I5), state holder (I10) |
+| 10 | Today | ✅ | — |
 | 11 | Setup | 🟡 | replace the legacy 5-step onboarding with the 3-page setup; ask for POST_NOTIFICATIONS |
 | 12 | Tour | ⬜ | everything |
 | 13 | History | 🟡 | day groups, doses, filters, edit/delete |
@@ -1009,12 +1014,12 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 27 | Quick-rate (optional) | 🟡 | settings control |
 | 28 | Hardening | 🟡 | Scanner, PL review, SQLCipher log target, test matrix, design QA |
 
-**Totals:** 8 done, 19 partial, 1 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
+**Totals:** 9 done, 18 partial, 1 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
 
-**Next agent:** read this status block, then do **Task 10** only. `docs/DESIGN.md` is the UI source of truth. Leave the encrypted database, scheduler, and notification behaviour alone unless a task checkbox names them. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Checks: `./gradlew :app:testDebugUnitTest :app:lintDebug`. Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
+**Next agent:** read this status block, then do **Task 11** only. `docs/DESIGN.md` is the UI source of truth. Leave the encrypted database, scheduler, and notification behaviour alone unless a task checkbox names them. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Checks: `./gradlew :app:testDebugUnitTest :app:lintDebug`. Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
 
 **Next steps (in this order):**
-1. **Task 10**, then **11 → 12**. Task 11 takes over the notification-permission request from 18a. Task 12 replaces the Help and tour menu action, which currently opens the help screen.
+1. **Task 11**, then **12**. Task 11 takes over the notification-permission request from 18a. Task 12 replaces the Help and tour menu action, which currently opens the help screen.
 2. Then finish **21** (restore UI and a crash-safe swap), **20** (I6), **13, 15, 22, 25, 26**, and the spikes' write-ups (5, 19).
 
 ### Task 1: Project skeleton — ✅ done (build not verified by review)
@@ -1114,20 +1119,20 @@ Help and tour opens the existing help screen until Task 12 starts the tour.
 - [x] Switching material at runtime redraws immediately, and a screenshot test proves positions are identical in both materials.
 - [x] DESIGN §2.4–§2.5 updated with the spike's findings.
 
-### Task 10: Today screen (per DESIGN §6.1) — 🟡 partial (functional prototype)
+### Task 10: Today screen (per DESIGN §6.1) — ✅ done
 **Goal:** the fast check-in UI, exactly as designed.
 **Files:** `ui/today/*`, `ui/components/RatingRow.kt`, `ui/components/SleepCard.kt`, `ui/components/NotesExpander.kt`, `ui/components/SaveBar.kt`, strings (DESIGN §10.3)
-- [ ] Sleep card with chips, "Other" sheet and "Same as yesterday" (stored as reused), with visibility rules per DESIGN §3.3.
-- [ ] Rating rows: five labelled choices, header echo ("Stress · Low"), tap-to-clear, one accent for every value. **No red/green.**
-- [ ] "Same as last time" in the ratings card header fills the ratings and shows the banner "Copied from HH:mm…". Provenance is `REUSED`.
-- [ ] Notes expander with text (counter from 1800), pain 0–10 with labelled ends, and symptom tags.
-- [ ] Save is fixed above the nav and disabled until there is input. After saving: a 5 s Undo snackbar that restores the form exactly.
+- [x] Sleep card with chips, "Other" sheet and "Same as yesterday" (stored as reused), with visibility rules per DESIGN §3.3.
+- [x] Rating rows: five labelled choices, header echo ("Stress · Low"), tap-to-clear, one accent for every value. **No red/green.**
+- [x] "Same as last time" in the ratings card header fills the ratings and shows the banner "Copied from HH:mm…". Provenance is `REUSED`.
+- [x] Notes expander with text (counter from 1800), pain 0–10 with labelled ends, and symptom tags.
+- [x] Save is fixed above the nav and disabled until there is input. After saving: a 5 s Undo snackbar that restores the form exactly.
 - [x] Hidden tiles (from settings) are not rendered.
-- [ ] UI tests: ≤ 4 taps from launch to a saved check-in with 3 ratings; TalkBack semantics per DESIGN §8; 200% font layout works; glass and solid both pass.
-- [ ] *(review 2026-11-26)* Undo snackbar: an explicit 5 s duration (the M3 default with an action is Indefinite). The form resets at once, Undo restores the exact draft and removes **both** the check-in and the sleep record saved in that tap, and Save can't double-submit.
-- [ ] *(review)* Rating choices show a visible selected state (not only semantics). The "Last check-in" line shows the real time, and the banner uses a localised `HH:mm`.
-- [ ] *(review)* State lives in a `TodayState` holder that survives rotation, a language change and process death (`rememberSaveable` / `SavedStateHandle`). The date refreshes after midnight.
-- [ ] *(review)* `ui/KompasApp.kt` is split: Today moves to `ui/today/*`.
+- [x] UI tests: ≤ 4 taps from launch to a saved check-in with 3 ratings; TalkBack semantics per DESIGN §8; 200% font layout works; glass and solid both pass.
+- [x] *(review 2026-11-26)* Undo snackbar: an explicit 5 s duration (the M3 default with an action is Indefinite). The form resets at once, Undo restores the exact draft and removes **both** the check-in and the sleep record saved in that tap, and Save can't double-submit.
+- [x] *(review)* Rating choices show a visible selected state (not only semantics). The "Last check-in" line shows the real time, and the banner uses a localised `HH:mm`.
+- [x] *(review)* State lives in a `TodayState` holder that survives rotation, a language change and process death (`rememberSaveable` / `SavedStateHandle`). The date refreshes after midnight.
+- [x] *(review)* `ui/KompasApp.kt` is split: Today moves to `ui/today/*`.
 
 ### Task 11: Setup flow (3 pages, per DESIGN §4) — 🟡 partial (legacy onboarding)
 **Goal:** the short first-run setup that replaces the old 6-screen onboarding.

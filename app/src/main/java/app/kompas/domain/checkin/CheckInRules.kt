@@ -48,6 +48,8 @@ object CheckInRules {
     val PAST_LIMIT: Duration = Duration.ofDays(7)
     val RETRO_AFTER: Duration = Duration.ofHours(2)
     val REUSE_WINDOW: Duration = Duration.ofDays(7)
+    val UNDO_LIMIT: Duration = Duration.ofSeconds(5)
+    val UNDO_HELD_LIMIT: Duration = Duration.ofMinutes(2)
 
     fun validate(draft: CheckInDraft, now: Instant): List<CheckInProblem> {
         val problems = mutableListOf<CheckInProblem>()
@@ -118,6 +120,9 @@ object CheckInRules {
     fun sleepProblem(minutes: Int): SleepProblem? =
         if (minutes !in 0..1440) SleepProblem.OUT_OF_RANGE else null
 
-    fun canUndo(savedAt: Instant, clock: Clock): Boolean =
-        Duration.between(savedAt, clock.instant()) <= Duration.ofSeconds(5)
+    fun canUndo(savedAt: Instant, clock: Clock, heldOpen: Boolean = false): Boolean {
+        val limit = if (heldOpen) UNDO_HELD_LIMIT else UNDO_LIMIT
+        val elapsed = Duration.between(savedAt, clock.instant())
+        return !elapsed.isNegative && elapsed <= limit
+    }
 }

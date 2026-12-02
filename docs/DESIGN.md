@@ -4,7 +4,7 @@
 > Derived from the approved Page "Kompas UI mockups" (Grok Bot Page `25e9349d-0ede-4d71-ad2f-ab47c49cf1c7`).
 > Product name: **Kompas**. Platform: Android, Jetpack Compose, Material 3. Languages: EN (resource fallback) and PL.
 > **Polish strings in §10 are a DRAFT and need a native-speaker review before release.**
-> **Implementation status (2026-12-01):** Task 3 landed the §1 tokens. Wallpaper colour is off unless `KompasTheme(dynamicColor = true)`, and the launcher background is `#4C56C3`. Task 8 landed the shell. Task 9 draws glass or solid from one `KompasSurface`; the low-end and mid-range frame times are still unmeasured. Today, setup and the tour are still later tasks (IMPLEMENTATION §14: 10–12, 25, 26). String keys are still the v1 set, renamed to §10 as each screen is rebuilt (IMPLEMENTATION §16.2 item 4), except keys added for the rating choice and the shell. See `REVIEW.md` I9.
+> **Implementation status (2026-12-01):** Task 3 landed the §1 tokens. Wallpaper colour is off unless `KompasTheme(dynamicColor = true)`, and the launcher background is `#4C56C3`. Task 8 landed the shell. Task 9 draws glass or solid from one `KompasSurface`; the low-end and mid-range frame times are still unmeasured. Task 10 landed Today (§3.2–§3.6, §6.1). Setup and the tour are still later tasks (IMPLEMENTATION §14: 11–12, 25, 26). String keys are still the v1 set, renamed to §10 as each screen is rebuilt (IMPLEMENTATION §16.2 item 4), except keys added for the rating choice, the shell and Today. See `REVIEW.md` I9.
 
 ## 0. Ground rules
 
@@ -223,13 +223,15 @@ Rating choices, sleep chips, "Same as yesterday", Yes / Not now, time chips, Sav
 ### 3.5 Notes expander
 - Collapsed: one 60 dp row with the title `notes_title`, the hint `notes_hint` and a chevron. Tapping anywhere on the row toggles it. TalkBack reads "Notes, collapsed/expanded".
 - Expanded content, in order:
-  1. Multi-line text field (3 lines visible, `medium` corners, `outline` border), placeholder `notes_placeholder`. Character counter appears from 1800/2000.
-  2. `notes_pain` label, then 11 chips `0`…`10` (min 44 dp wide, 48 dp tall, wrap), tap-to-clear. Scale ends below: `notes_pain_ends`.
+  1. Multi-line text field (3–6 lines visible, scrolls with the cursor, `medium` corners, `outline` border), placeholder `notes_placeholder`. Character counter appears from 1800/2000.
+  2. `notes_pain` label with the selected value, then a discrete slider from 0 to 10 (9 intermediate steps). Pain is unset until interaction; a Clear pain action removes it. Repeated slider values stay selected. Scale ends below: `notes_pain_ends`.
   3. `notes_symptoms` label, then multi-select tag chips plus `notes_add_tag`.
-- Animate the expand with `animateContentSize` over 200 ms. Snap when reduced motion is on.
+- Animate the expand with `animateContentSize` over 200 ms, then scroll the expanded Notes card into view without opening the keyboard. Snap when reduced motion is on.
 
 ### 3.6 Save and the Undo snackbar
 - Save is a full-width filled button, 56 dp, pill-shaped, positioned per §1.6. It **never moves** and is not part of the scroll content.
+- Save has matching 12 dp padding above and below the button in both looks.
+- When the keyboard opens, the form viewport resizes and the focused note is brought into view. Save remains above the keyboard with at least 12 dp of spacing.
 - **Disabled** until at least one value exists (any sleep, rating, note text, pain or tag). Disabled look: `surfaceContainerHighest` fill with an `outline` label. Semantics: disabled, with the hint `save_disabled_hint` ("Pick something first").
 - On tap: save, clear the form, collapse Notes, and update "Last check-in" to "just now".
 - Then show a **snackbar** for 5 s, 12 dp above Save: `inverseSurface`, `extraSmall` corners, text `saved_snackbar`, and the action `action_undo` in `inversePrimary`. Undo deletes the just-saved row and restores the form exactly. Use `SnackbarDuration` with a custom 5 s timeout, and keep it on screen while TalkBack focus is inside it.
@@ -580,6 +582,9 @@ Rules:
 | `notes_hint` | Optional: text, pain, symptoms | Opcjonalnie: tekst, ból, objawy |
 | `notes_placeholder` | Anything else? | Coś jeszcze? |
 | `notes_pain` | Pain 0–10 | Ból 0–10 |
+| `notes_pain_value` | Pain: %1$d/10 | Ból: %1$d/10 |
+| `notes_clear_pain` | Clear pain | Wyczyść ból |
+| `notes_pain_unset` | Not recorded | Nie zapisano |
 | `notes_pain_ends` | 0 = no pain, 10 = worst imaginable | 0 = brak bólu, 10 = najgorszy możliwy |
 | `notes_symptoms` | Symptoms | Objawy |
 | `notes_add_tag` | + Add | + Dodaj |
