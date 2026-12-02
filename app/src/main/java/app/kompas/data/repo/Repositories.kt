@@ -47,6 +47,9 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 class CheckInRepository(private val db: suspend () -> AppDatabase) : CheckInStore {
+    suspend fun latestDateBefore(before: LocalDate): LocalDate? =
+        db().checkInDao().latestDateBefore(before.toString())?.let(LocalDate::parse)
+
     override suspend fun upsert(checkIn: CheckIn) {
         db().checkInDao().replace(checkIn.toEntity(), checkIn.tagIds)
     }
@@ -68,10 +71,14 @@ class CheckInRepository(private val db: suspend () -> AppDatabase) : CheckInStor
 
     override suspend fun between(start: LocalDate, end: LocalDate): List<CheckIn> {
         val database = db()
-        return database.checkInDao().between(start.toString(), end.toString()).map { it.toModel(database) }
+        val (rows, tags) = database.checkInDao().betweenWithTags(start.toString(), end.toString())
+        val tagsByCheckIn = tags.groupBy { it.checkInId }
+        return rows.map { row -> row.toModel(tagsByCheckIn[row.id].orEmpty().map { it.tagId }) }
     }
 
     suspend fun tags(): List<SymptomTag> = db().tagDao().active().map { it.toModel() }
+
+    suspend fun historyTags(): List<SymptomTag> = db().tagDao().all().map { it.toModel() }
 
     suspend fun addTag(tag: SymptomTag) {
         db().tagDao().insert(tag.toEntity())
@@ -79,6 +86,9 @@ class CheckInRepository(private val db: suspend () -> AppDatabase) : CheckInStor
 }
 
 class SleepRepository(private val db: suspend () -> AppDatabase) : SleepStore {
+    suspend fun latestDateBefore(before: LocalDate): LocalDate? =
+        db().sleepDao().latestDateBefore(before.toString())?.let(LocalDate::parse)
+
     override suspend fun find(wakeDate: LocalDate): SleepRecord? = db().sleepDao().find(wakeDate.toString())?.toModel()
 
     override suspend fun upsert(record: SleepRecord) {
@@ -94,6 +104,19 @@ class SleepRepository(private val db: suspend () -> AppDatabase) : SleepStore {
 }
 
 class MedicationRepository(private val db: suspend () -> AppDatabase) : MedicationStore {
+    suspend fun latestDateBefore(before: LocalDate): LocalDate? =
+        db().medicationDao().latestDateBefore(before.toString())?.let(LocalDate::parse)
+
+    suspend fun standaloneEvents(): List<DoseEvent> = db().medicationDao().standaloneEvents().map { it.toModel() }
+
+    suspend fun deleteOutcomeEvents(ids: List<String>) {
+        if (ids.isEmpty()) return
+        val database = db()
+        database.withTransaction {
+            ids.chunked(400).forEach { database.medicationDao().deleteOutcomeEvents(it) }
+        }
+    }
+
     override suspend fun medications(): List<Medication> = db().medicationDao().all().map { it.toModel() }
 
     override suspend fun medication(id: String): Medication? = db().medicationDao().find(id)?.toModel()
@@ -249,7 +272,9 @@ private fun CheckIn.toEntity() = CheckInEntity(
     mental, mentalProv, reusedFromCheckInId, painIntensity, note, scaleVersion, isRetrospective,
 )
 
-private suspend fun CheckInEntity.toModel(db: AppDatabase) = CheckIn(
+private suspend fun CheckInEntity.toModel(db: AppDatabase) = toModel(db.checkInDao().tagIds(id))
+
+private fun CheckInEntity.toModel(tags: List<String>) = CheckIn(
     id = id,
     experiencedAtUtc = Instant.ofEpochMilli(experiencedAtUtc),
     recordedAtUtc = Instant.ofEpochMilli(recordedAtUtc),
@@ -267,7 +292,7 @@ private suspend fun CheckInEntity.toModel(db: AppDatabase) = CheckIn(
     reusedFromCheckInId = reusedFromCheckInId,
     painIntensity = painIntensity,
     note = note,
-    tagIds = db.checkInDao().tagIds(id),
+    tagIds = tags,
     scaleVersion = scaleVersion,
     isRetrospective = isRetrospective,
 )

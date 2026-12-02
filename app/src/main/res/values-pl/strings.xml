@@ -412,4 +412,15 @@
     <string name="tour_target_nav">Wyróżnione: dolna nawigacja</string>
     <string name="tour_announcement">Krok %1$d z %2$d. %3$s %4$s</string>
     <string name="tour_replay">Powtórz przewodnik</string>
+    <string name="history_today">Dziś</string>
+    <string name="history_yesterday">Wczoraj</string>
+    <string name="history_tag">%1$s · %2$s</string>
+    <string name="history_short_physical">Fizycznie</string>
+    <string name="history_short_mental">Psychicznie</string>
+    <string name="history_taken_at">Wzięte %1$s</string>
+    <string name="history_delete_confirm">Usunąć ten wpis? Tego nie da się cofnąć.</string>
+    <string name="history_load_failed">Nie udało się wczytać historii.</string>
+    <string name="history_action_failed">Nie udało się zapisać zmiany.</string>
+    <string name="history_dose_edit">Zapisz lub popraw dawkę</string>
+    <string name="history_entry_actions">Opcje wpisu</string>
 </resources>

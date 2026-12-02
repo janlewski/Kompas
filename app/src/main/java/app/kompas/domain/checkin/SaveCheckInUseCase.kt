@@ -4,6 +4,7 @@ import app.kompas.core.ids.UuidProvider
 import app.kompas.domain.model.CheckIn
 import app.kompas.domain.model.SleepRecord
 import app.kompas.domain.model.SleepSource
+import app.kompas.domain.model.ValueProvenance
 import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneId
@@ -49,6 +50,56 @@ class SaveCheckInUseCase(
         val assembled = CheckInRules.assemble(draft, id, now)
         store.upsert(assembled)
         return SaveCheckInResult.Saved(assembled)
+    }
+
+    /** Edits content while keeping the original capture time, source and provenance. */
+    suspend fun edit(
+        original: CheckIn,
+        draft: CheckInDraft,
+    ): SaveCheckInResult {
+        val now = clock.instant()
+        val fixed =
+            draft.copy(
+                experiencedAt = original.experiencedAtUtc,
+                zoneId = original.zoneId,
+                existingId = original.id,
+                recordedAtUtc = original.recordedAtUtc,
+                source = original.source,
+                promptAlarmId = original.promptAlarmId,
+            )
+        // The seven-day limit applies when creating an entry, not when correcting an old one.
+        val problems = CheckInRules.validate(fixed, now).filterNot { it == CheckInProblem.TIME_TOO_OLD }
+        if (problems.isNotEmpty()) return SaveCheckInResult.Invalid(problems)
+        val assembled = CheckInRules.assemble(fixed, original.id, now)
+
+        fun provenance(
+            value: Int?,
+            old: Int?,
+            previous: ValueProvenance,
+        ): ValueProvenance =
+            when {
+                value == old -> previous
+                value == null -> ValueProvenance.SKIPPED
+                else -> ValueProvenance.SELECTED
+            }
+        val stressProv = provenance(assembled.stress, original.stress, original.stressProv)
+        val physicalProv = provenance(assembled.physical, original.physical, original.physicalProv)
+        val mentalProv = provenance(assembled.mental, original.mental, original.mentalProv)
+        val edited =
+            assembled.copy(
+                localDate = original.localDate,
+                stressProv = stressProv,
+                physicalProv = physicalProv,
+                mentalProv = mentalProv,
+                reusedFromCheckInId =
+                    original.reusedFromCheckInId.takeIf {
+                        ValueProvenance.REUSED in listOf(stressProv, physicalProv, mentalProv)
+                    },
+                scaleVersion = original.scaleVersion,
+                isRetrospective = original.isRetrospective,
+            )
+        store.upsert(edited)
+        return SaveCheckInResult.Saved(edited)
     }
 
     suspend fun undo(id: String, savedAt: java.time.Instant, heldOpen: Boolean = false): Boolean {

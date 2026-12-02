@@ -383,13 +383,13 @@ If a target is hidden because its tile is off, skip that step silently and renum
 
 ### 6.2 History
 - Top bar: `nav_history`. Bottom nav active: History.
-- **Filter chips:** All / Check-ins / Sleep / Medication (`history_filter_*`). Single select; All is the default.
+- **Filter chips:** All / Check-ins / Sleep / Medication (`filter_*`). Single select; All is the default.
 - **Day groups:** each starts with a header (`labelLarge` weight 700, `onSurfaceVariant`): "Today", "Yesterday", or a localized date. Under it is one card (`surfaceContainerLow`, `extraLarge`) of rows separated by `outlineVariant`.
 - Each row has a time column (40 dp, `bodySmall` `onSurfaceVariant`) and content:
   - **Check-in:** tags "Stress · Low", "Physical · Good", "Mental · OK" in `surfaceContainerHighest`, 12 dp corners, `labelMedium`. Symptom tags use the same style. The note snippet is `bodyMedium`, max 2 lines.
   - **Sleep:** "Sleep · 7 h 30 min".
   - **Dose:** the medication name (`bodyMedium`), then a status chip. "Taken 08:12" uses `primaryContainer`. "Skipped" and "Don't remember" are neutral. **"No record" is neutral.** Never write "Missed".
-- Tapping a row opens it for edit (the Today form in edit mode) or delete, with a confirm sheet.
+- Tapping a row offers edit or delete, with a confirm sheet. Check-in and sleep edits use the Today form. Dose edits record a status or append a correction, with a time picker for Taken; deleting an outcome removes its recorded outcome chain while keeping snoozes and the scheduled occurrence. An unrecorded scheduled occurrence offers recording but no delete action.
 - Empty state: `history_empty`.
 
 ### 6.3 Trends
@@ -624,19 +624,19 @@ Rules:
 ### 10.5 History
 | Key | EN | PL (draft) |
 |---|---|---|
-| `history_filter_all` | All | Wszystko |
-| `history_filter_checkins` | Check-ins | Wpisy |
-| `history_filter_sleep` | Sleep | Sen |
-| `history_filter_meds` | Medication | Leki |
+| `filter_all` | All | Wszystko |
+| `filter_checkins` | Check-ins | Wpisy |
+| `filter_sleep` | Sleep | Sen |
+| `filter_medication` | Medication | Leki |
 | `history_today` | Today | Dziś |
 | `history_yesterday` | Yesterday | Wczoraj |
 | `history_tag` | %1$s · %2$s | %1$s · %2$s |
-| `short_physical` | Physical | Fizycznie |
-| `short_mental` | Mental | Psychicznie |
-| `dose_taken_at` | Taken %1$s | Wzięte %1$s |
-| `dose_skipped` | Skipped | Pominięte |
-| `dose_dont_remember` | Don't remember | Nie pamiętam |
-| `dose_no_record` | No record | Brak wpisu |
+| `history_short_physical` | Physical | Fizycznie |
+| `history_short_mental` | Mental | Psychicznie |
+| `history_taken_at` | Taken %1$s | Wzięte %1$s |
+| `outcome_skipped` | Skipped | Pominięte |
+| `outcome_unknown` | Don't remember | Nie pamiętam |
+| `outcome_none` | No record | Brak wpisu |
 | `history_empty` | Nothing yet. Your entries will appear here. | Na razie nic. Tu pojawią się Twoje wpisy. |
 | `history_delete_confirm` | Delete this entry? This can't be undone. | Usunąć ten wpis? Tego nie da się cofnąć. |
 

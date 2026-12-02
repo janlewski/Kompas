@@ -83,6 +83,7 @@ import app.kompas.ui.nav.JUST_NOW_SECONDS
 import app.kompas.ui.nav.checkInLine
 import app.kompas.ui.notify.NotificationPermissionPrompt
 import app.kompas.ui.setup.SetupScreen
+import app.kompas.ui.history.HistoryRoute
 import app.kompas.ui.today.TodayRoute
 import app.kompas.ui.today.rememberZonedNow
 import kotlinx.coroutines.launch
@@ -191,7 +192,7 @@ private fun Shell(container: AppContainer) {
                 Box(Modifier.weight(1f)) { TodayRoute(container) }
             }
         },
-        history = { HistoryScreen(container) },
+        history = { HistoryRoute(container) },
         trends = { TrendsScreen(container) },
         meds = { MedsScreen(container) },
         reminders = { RemindersScreen(container) },
@@ -200,27 +201,6 @@ private fun Shell(container: AppContainer) {
         settings = { replay -> SettingsScreen(container, replay) },
         help = { HelpScreen() },
     )
-}
-
-@Composable
-private fun HistoryScreen(container: AppContainer) {
-    val resources = LocalResources.current
-    var lines by remember { mutableStateOf(listOf<String>()) }
-    val empty = stringResource(R.string.history_empty)
-    val sleepLabel = stringResource(R.string.tile_sleep)
-    val checkLabel = stringResource(R.string.filter_checkins)
-    val none = stringResource(R.string.outcome_none)
-    LaunchedEffect(Unit) {
-        val zone = container.zones.zoneId()
-        val today = container.clock.instant().atZone(zone).toLocalDate()
-        val checkIns = container.checkIns.between(today.minusDays(30), today)
-        val sleep = container.sleep.between(today.minusDays(30), today)
-        lines = sleep.map { resources.getString(R.string.history_sleep_line, sleepLabel, it.wakeDate.toString(), it.durationMinutes) } +
-            checkIns.map { resources.getString(R.string.history_checkin_line, checkLabel, it.localDate.toString(), it.stress?.toString() ?: none) }
-    }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        if (lines.isEmpty()) Text(empty) else lines.forEach { Text(it, modifier = Modifier.padding(vertical = 8.dp)) }
-    }
 }
 
 @Composable

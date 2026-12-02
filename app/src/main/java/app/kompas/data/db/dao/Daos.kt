@@ -43,6 +43,19 @@ interface CheckInDao {
     @Query("SELECT * FROM check_in WHERE localDate BETWEEN :start AND :end ORDER BY experiencedAtUtc DESC")
     suspend fun between(start: String, end: String): List<CheckInEntity>
 
+    @Query("SELECT MAX(localDate) FROM check_in WHERE localDate < :before")
+    suspend fun latestDateBefore(before: String): String?
+
+    @Query(
+        "SELECT check_in_tag.* FROM check_in_tag INNER JOIN check_in ON check_in.id = check_in_tag.checkInId " +
+            "WHERE check_in.localDate BETWEEN :start AND :end",
+    )
+    suspend fun tagsBetween(start: String, end: String): List<CheckInTagEntity>
+
+    @Transaction
+    suspend fun betweenWithTags(start: String, end: String): Pair<List<CheckInEntity>, List<CheckInTagEntity>> =
+        between(start, end) to tagsBetween(start, end)
+
     @Query("SELECT * FROM check_in ORDER BY experiencedAtUtc")
     suspend fun all(): List<CheckInEntity>
 
@@ -81,6 +94,9 @@ interface SleepDao {
 
     @Query("SELECT * FROM sleep_record WHERE wakeDate BETWEEN :start AND :end")
     suspend fun between(start: String, end: String): List<SleepRecordEntity>
+
+    @Query("SELECT MAX(wakeDate) FROM sleep_record WHERE wakeDate < :before")
+    suspend fun latestDateBefore(before: String): String?
 
     @Query("SELECT * FROM sleep_record")
     suspend fun all(): List<SleepRecordEntity>
@@ -148,6 +164,9 @@ interface MedicationDao {
     @Query("SELECT * FROM dose_occurrence WHERE localDate BETWEEN :start AND :end")
     suspend fun occurrencesBetween(start: String, end: String): List<DoseOccurrenceEntity>
 
+    @Query("SELECT MAX(localDate) FROM dose_occurrence WHERE localDate < :before")
+    suspend fun latestDateBefore(before: String): String?
+
     @Query("SELECT * FROM dose_occurrence WHERE id = :id")
     suspend fun occurrence(id: String): DoseOccurrenceEntity?
 
@@ -168,6 +187,12 @@ interface MedicationDao {
 
     @Query("SELECT * FROM dose_event")
     suspend fun allEvents(): List<DoseEventEntity>
+
+    @Query("SELECT * FROM dose_event WHERE occurrenceId IS NULL")
+    suspend fun standaloneEvents(): List<DoseEventEntity>
+
+    @Query("DELETE FROM dose_event WHERE id IN (:ids) AND status != 'SNOOZED'")
+    suspend fun deleteOutcomeEvents(ids: List<String>)
 
     @Query("SELECT occurrenceId FROM dose_event WHERE occurrenceId IS NOT NULL")
     suspend fun occurrenceIdsWithEvents(): List<String>
