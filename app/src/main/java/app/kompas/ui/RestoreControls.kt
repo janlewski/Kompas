@@ -8,6 +8,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import app.kompas.AppContainer
 import app.kompas.R
 import app.kompas.core.result.BackupProblem
@@ -39,6 +41,7 @@ fun RestoreControls(container: AppContainer, service: BackupService) {
     val scope = rememberCoroutineScope()
     var uri by remember { mutableStateOf<Uri?>(null) }
     var passphrase by remember { mutableStateOf("") }
+    var visible by remember { mutableStateOf(false) }
     var confirmation by remember { mutableStateOf("") }
     var opened by remember { mutableStateOf<OpenedBackup.Ready?>(null) }
     var error by remember { mutableStateOf<Int?>(null) }
@@ -60,10 +63,13 @@ fun RestoreControls(container: AppContainer, service: BackupService) {
             onValueChange = { passphrase = it },
             label = { Text(stringResource(R.string.passphrase)) },
             modifier = Modifier.fillMaxWidth(),
-            visualTransformation = PasswordVisualTransformation(),
+            visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
             enabled = !busy,
         )
+        TextButton(onClick = { visible = !visible }, enabled = !busy) {
+            Text(stringResource(if (visible) R.string.backup_hide_passphrase else R.string.backup_show_passphrase))
+        }
         Button(enabled = !busy, onClick = {
             val selected = uri ?: return@Button
             val secret = passphrase.toCharArray()

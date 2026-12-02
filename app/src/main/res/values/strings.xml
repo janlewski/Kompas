@@ -205,6 +205,9 @@
     <string name="status_force_stop">Force-stopping the app cancels reminders until you open it again.</string>
     <string name="status_doze">While the phone is idle, alarms can be grouped and delayed.</string>
     <string name="status_background_failures">Background tasks failed: %1$d</string>
+    <string name="backup_write_error">Could not save the backup. Try again.</string>
+    <string name="backup_show_passphrase">Show passphrases</string>
+    <string name="backup_hide_passphrase">Hide passphrases</string>
     <string name="backup_export">Export</string>
     <string name="backup_import">Import</string>
     <string name="import_open">Open backup</string>

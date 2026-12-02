@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -40,6 +41,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kompas.AppContainer
 import app.kompas.BuildConfig
@@ -70,6 +74,7 @@ import app.kompas.domain.model.ThemePref
 import app.kompas.domain.model.ZonePolicy
 import app.kompas.export.BackupService
 import app.kompas.export.OpenedBackup
+import app.kompas.export.writeExport
 import app.kompas.platform.notify.Channels
 import app.kompas.ui.keyloss.DatabaseProblemScreen
 import app.kompas.ui.nav.AppNavHost
@@ -81,6 +86,9 @@ import app.kompas.ui.setup.SetupScreen
 import app.kompas.ui.today.TodayRoute
 import app.kompas.ui.today.rememberZonedNow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
 import java.time.Instant
 import java.util.Locale
 import java.time.LocalDate
@@ -433,37 +441,74 @@ private fun StatusScreen(container: AppContainer) {
 private fun BackupScreen(container: AppContainer) {
     var pass by remember { mutableStateOf("") }
     var again by remember { mutableStateOf("") }
+    var visible by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val short = stringResource(R.string.passphrase_short)
     val mismatch = stringResource(R.string.passphrase_mismatch)
     val done = stringResource(R.string.backup_done)
+    val failed = stringResource(R.string.backup_write_error)
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
+        if (uri != null) {
             val chars = pass.toCharArray()
-            val service = backupService(container, context)
-            val plain = service.exportBytes()
-            val sealed = service.seal(plain, chars)
-            chars.fill('\u0000')
-            context.contentResolver.openOutputStream(uri)?.use { it.write(sealed) }
-            container.settings.setLastExport(container.clock.instant())
-            message = done.format(plain.size)
+            pass = ""
+            again = ""
+            busy = true
+            message = null
+            scope.launch {
+                try {
+                    val count = withContext(Dispatchers.IO) {
+                        val service = backupService(container, context)
+                        val snapshot = service.exportSnapshot()
+                        try {
+                            val sealed = service.seal(snapshot.plaintext, chars)
+                            writeExport({ context.contentResolver.openOutputStream(uri) }, sealed) {
+                                container.settings.setLastExport(container.clock.instant())
+                            }
+                            snapshot.rowCount
+                        } finally {
+                            snapshot.plaintext.fill(0)
+                        }
+                    }
+                    message = done.format(count)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    message = failed
+                } finally {
+                    chars.fill('\u0000')
+                    busy = false
+                }
+            }
         }
     }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.passphrase_warning))
-        OutlinedTextField(pass, { pass = it }, label = { Text(stringResource(R.string.passphrase)) }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(again, { again = it }, label = { Text(stringResource(R.string.passphrase_again)) }, modifier = Modifier.fillMaxWidth())
+        listOf(pass to { value: String -> pass = value }, again to { value: String -> again = value }).forEachIndexed { index, field ->
+            OutlinedTextField(
+                value = field.first,
+                onValueChange = field.second,
+                label = { Text(stringResource(if (index == 0) R.string.passphrase else R.string.passphrase_again)) },
+                modifier = Modifier.fillMaxWidth(),
+                visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+                enabled = !busy,
+            )
+        }
+        TextButton(onClick = { visible = !visible }, enabled = !busy) {
+            Text(stringResource(if (visible) R.string.backup_hide_passphrase else R.string.backup_show_passphrase))
+        }
         Text(stringResource(R.string.passphrase_hint))
-        Button(onClick = {
+        Button(enabled = !busy, onClick = {
             when {
                 pass.length < 10 -> message = short
                 pass != again -> message = mismatch
-                else -> create.launch("feelings-backup-${LocalDate.now()}.ftbk")
+                else -> create.launch("kompas-backup-${LocalDate.now(container.clock)}.ftbk")
             }
         }) { Text(stringResource(R.string.backup_export)) }
+        if (busy) Text(stringResource(R.string.backup_progress))
         message?.let { Text(it) }
         RestoreControls(container, backupService(container, context))
     }

@@ -2,7 +2,7 @@
 
 > Source of truth for building the MVP. It comes from the plan "Feelings tracker — Android implementation plan" (Grok Bot Page `ba1676c9-615a-466e-8682-88765535cbfe`).
 > Spec language: English. App UI strings: **Polish + English** (EN is the resource fallback, PL is used on Polish devices).
-> Status (2026-12-02): Tasks 3, 8, 10, 11, 12 and 21 are implemented. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Task 9 has the glass and solid policy and drawing; low-end and mid-range frame-time numbers remain unmeasured. See the **Status** block below and `REVIEW.md`.
+> Status (2026-12-02): Tasks 3, 8, 10, 11, 12, 20 and 21 are implemented. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Task 9 has the glass and solid policy and drawing; low-end and mid-range frame-time numbers remain unmeasured. See the **Status** block below and `REVIEW.md`.
 > **UI source of truth: `DESIGN.md`** (tokens, materials, components, screens, motion, accessibility, and the PL/EN string table with resource keys). This file owns data, privacy, notifications, crypto, analytics and the task order.
 
 ### Changelog
@@ -753,7 +753,7 @@ UTF-8 JSON Lines, split across chunks at arbitrary byte boundaries.
 
 ### 7.4 Writing
 - Use a fresh salt **and** a fresh secretstream header for every export.
-- Stream straight into the SAF `OutputStream`, with no plaintext temp file.
+- V1 buffers the snapshot and ciphertext in memory, with no plaintext temp file. Exports over `MAX_PLAINTEXT` (200 MiB) are rejected; transient memory use can exceed that limit. The snapshot is read in one database transaction. Streaming is deferred.
 - Set `lastExportAtUtc` only after a successful close.
 
 ### 7.5 Restore (transactional)
@@ -1003,7 +1003,7 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 18 | Notification actions | 🟡 | double-delivery test; **18a** |
 | 18a | **Fix-up: notification actions and permission** | ✅ | — |
 | 19 | SPIKE export crypto | 🟡 | device round-trip, vector, KDF benchmark, write-up |
-| 20 | Export | 🟡 | passphrase masking, error handling, file name, transaction (I6) |
+| 20 | Export | ✅ | in-memory export capped at 200 MiB; streaming deferred |
 | 21 | Import / restore | ✅ | — |
 | 22 | Reminders and quiet hours | 🟡 | edit/delete/time pickers, quiet window editor |
 | 23 | Status | 🟡 | refresh on resume, DND/battery fix intents |
@@ -1013,12 +1013,12 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 27 | Quick-rate (optional) | 🟡 | settings control |
 | 28 | Hardening | 🟡 | Scanner, PL review, SQLCipher log target, test matrix, design QA |
 
-**Totals:** 12 done, 16 partial, 0 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
+**Totals:** 13 done, 15 partial, 0 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
 
-**Next agent:** read this status block, then do **Task 20** only. `docs/DESIGN.md` is the UI source of truth. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
+**Next agent:** read this status block, then do **Task 13** only. `docs/DESIGN.md` is the UI source of truth. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
 
 **Next steps (in this order):**
-1. Finish **20** (I6), then **13, 15, 22, 25, 26**, and the spikes' write-ups (5, 19).
+1. Continue with **13, 15, 22, 25, 26**, and the spikes' write-ups (5, 19).
 
 ### Task 1: Project skeleton — ✅ done (build not verified by review)
 **Goal:** an empty Compose M3 app that builds, with the version catalog and the DI decision.
@@ -1233,16 +1233,16 @@ Help and tour starts the spotlight tour on Today.
 - [ ] 16 KB alignment, licence and maintenance status are recorded, along with the fallback decision if one was needed.
 - [ ] KDF benchmark on a low-end device, with the final default memlimit recorded in §7.1.
 
-### Task 20: Export — 🟡 partial
+### Task 20: Export — ✅ done
 **Goal:** encrypted export through SAF.
 **Files:** `export/BackupFormat.kt`, `export/BackupWriter.kt`, `ui/backup/*`
 - [x] Header as in §7.2. The header bytes are the first chunk's AD, and the stream ends with TAG_FINAL.
-- [ ] Streaming with no plaintext temp file, and a fresh salt and header on every export.
+- [x] No plaintext temp file, and a fresh salt and header on every export. Streaming is deferred; see §7.4.
 - [x] Manifest with counts and per-table SHA-256.
 - [x] Unit tests for header encode/decode and limits.
-- [ ] *(review 2026-11-26)* Passphrase fields use `PasswordVisualTransformation`, `KeyboardType.Password`, `autoCorrect = false` and a show/hide toggle.
-- [ ] *(review)* The file name is `kompas-backup-YYYY-MM-DD.ftbk` from the injected Clock. Errors and a null output stream show a message and do **not** set `lastExportAtUtc`.
-- [ ] *(review)* The export snapshot is read inside one DB transaction. If streaming is deferred, record the in-memory limit (`MAX_PLAINTEXT`) as a decision.
+- [x] *(review 2026-11-26)* Passphrase fields use `PasswordVisualTransformation`, `KeyboardType.Password`, `autoCorrect = false` and a show/hide toggle.
+- [x] *(review)* The file name is `kompas-backup-YYYY-MM-DD.ftbk` from the injected Clock. Errors and a null output stream show a message and do **not** set `lastExportAtUtc`.
+- [x] *(review)* The export snapshot is read inside one DB transaction. If streaming is deferred, record the in-memory limit (`MAX_PLAINTEXT`) as a decision.
 
 ### Task 21: Import / restore — ✅ done
 **Goal:** a safe, transactional restore.
@@ -1345,6 +1345,7 @@ Help and tour starts the spotlight tour on Today.
 | DB file name | `feelings.db`. Keep it: it is internal, and renaming needs a migration step for no user benefit | `DbKeyManager.DATABASE_NAME` |
 | Export binding | **lazysodium-android 5.2.0 + JNA 5.17.0 (aar)**, Argon2id13 + secretstream | `export/SodiumFacade.kt` |
 | Argon2id defaults | ops **3**, mem **64 MiB** (provisional until the Task 19 benchmark). Accepted on import: ops 1–10, mem 8–256 MiB | `export/BackupFormat.kt` |
+| Export buffering | In-memory snapshot and ciphertext; plaintext capped at 200 MiB, streaming deferred | §7.4 |
 | Backup payload codec | hand-written JSON lines (`export/BackupJson.kt`), no kotlinx-serialization | — |
 | Background work | WorkManager with on-demand init (default initializer removed), daily `MaintenanceWorker` | `App.kt`, manifest |
 | Important channel | ships in v1, created lazily when a medication is marked Important (was open decision 5) | `platform/notify/Channels.kt` |
@@ -1362,5 +1363,5 @@ Help and tour starts the spotlight tour on Today.
 2. Glass default on low-end API 31+ phones: follow the Task 9 spike result (solid default if frame timing fails).
 3. Who does the native-speaker review of the PL strings (DESIGN §10), and whether the EN emergency line should name 112 for EU users.
 4. **String keys:** the code's 252 keys follow the old v1 spec, and only 28 match DESIGN §10. Either rename to the DESIGN §10 keys as each screen is rebuilt (recommended, done per task), or update DESIGN §10 to the code's keys.
-5. Streaming export: keep the in-memory export (simple, capped at 200 MB) for v1, or do true streaming now (recommended: keep it for v1 and record it in §7.4).
+5. Streaming export is deferred; see §7.4.
 6. Play Store name check for "Kompas" before release.
