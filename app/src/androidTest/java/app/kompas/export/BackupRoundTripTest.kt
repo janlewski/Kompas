@@ -52,7 +52,11 @@ class BackupRoundTripTest {
             val originalTags = db.tagDao().all()
             val originalSleep = db.sleepDao().all()
             val originalSettings = db.settingsDao().get()!!
-            val file = service.seal(service.exportBytes(), "correct horse".toCharArray())
+            val snapshot = service.exportSnapshot()
+            val file = service.seal(snapshot.plaintext, "correct horse".toCharArray())
+            val second = service.seal(snapshot.plaintext, "correct horse".toCharArray())
+            assertFalse(file.copyOfRange(16, 32).contentEquals(second.copyOfRange(16, 32)))
+            assertFalse(file.copyOfRange(32, 56).contentEquals(second.copyOfRange(32, 56)))
             val limited = BackupService(context, { original }, SodiumExportCipher(maxPlaintextBytes = 10), Clock.systemUTC(), ZoneId.of("UTC"), "test", "system", tempName)
             assertEquals(BackupProblem.OVER_LIMIT, (limited.open(file, "correct horse".toCharArray()) as OpenedBackup.Failed).problem)
             assertEquals(BackupProblem.WRONG_PASSPHRASE_OR_DAMAGED, (service.open(file, "incorrect pass".toCharArray()) as OpenedBackup.Failed).problem)
@@ -62,6 +66,7 @@ class BackupRoundTripTest {
             val newer = file.clone().also { it[5] = 2 }
             assertEquals(BackupProblem.NEWER_VERSION, (service.open(newer, "correct horse".toCharArray()) as OpenedBackup.Failed).problem)
             val opened = service.open(file, "correct horse".toCharArray()) as OpenedBackup.Ready
+            assertEquals(opened.counts.values.sum(), snapshot.rowCount)
             val invalid = opened.copy(links = listOf(CheckInTagEntity("missing", opened.tags.first().id)))
             assertTrue(runCatching { service.restore(invalid, ByteArray(32) { 9 }) }.isFailure)
             assertEquals(originalSleep, db.sleepDao().all())

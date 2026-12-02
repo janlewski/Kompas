@@ -34,9 +34,11 @@ class BackupService(
     private val appLanguage: String,
     private val tempName: String = TEMP_NAME,
 ) {
-    suspend fun exportBytes(): ByteArray {
+    suspend fun exportBytes(): ByteArray = exportSnapshot().plaintext
+
+    suspend fun exportSnapshot(): ExportSnapshot {
         val database = db()
-        val tables = linkedMapOf(
+        val tables = database.withTransaction { linkedMapOf(
             "symptom_tag" to database.tagDao().all().map { it.toMap() },
             "check_in" to database.checkInDao().all().map { it.toMap() },
             "check_in_tag" to database.checkInDao().allTags().map { it.toMap() },
@@ -50,7 +52,7 @@ class BackupService(
             "quiet_hours" to listOfNotNull(database.reminderDao().quietHours()?.toMap()),
             "app_settings" to listOfNotNull(database.settingsDao().get()?.toMap()),
             "episode" to database.episodeDao().all().map { it.toMap() },
-        )
+        ) }
         val hashes = linkedMapOf<String, String>()
         val counts = linkedMapOf<String, Int>()
         val lines = mutableListOf<String>()
@@ -75,7 +77,8 @@ class BackupService(
         val plaintext = (listOf(BackupJson.encode(manifest)) + lines + BackupJson.encode(end))
             .joinToString("\n")
             .encodeToByteArray()
-        return plaintext
+        require(plaintext.size.toLong() <= BackupFormat.MAX_PLAINTEXT) { "Export exceeds supported limit" }
+        return ExportSnapshot(plaintext, lines.size)
     }
 
     fun seal(plaintext: ByteArray, passphrase: CharArray): ByteArray =
@@ -439,3 +442,5 @@ private fun EpisodeEntity.toMap() = mapOf(
 )
 
 private fun Map<*, *>.toEpisode() = EpisodeEntity(str("id"), str("label"), str("startDate"), strOrNull("endDate"), strOrNull("note"))
+
+data class ExportSnapshot(val plaintext: ByteArray, val rowCount: Int)

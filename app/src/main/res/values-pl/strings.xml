@@ -205,6 +205,9 @@
     <string name="status_force_stop">Wymuszone zatrzymanie aplikacji kasuje przypomnienia do ponownego otwarcia.</string>
     <string name="status_doze">Gdy telefon jest uśpiony, alarmy mogą być grupowane i opóźniane.</string>
     <string name="status_background_failures">Nieudane zadania w tle: %1$d</string>
+    <string name="backup_write_error">Nie udało się zapisać kopii. Spróbuj ponownie.</string>
+    <string name="backup_show_passphrase">Pokaż hasła</string>
+    <string name="backup_hide_passphrase">Ukryj hasła</string>
     <string name="backup_export">Eksport</string>
     <string name="backup_import">Import</string>
     <string name="import_open">Otwórz kopię</string>

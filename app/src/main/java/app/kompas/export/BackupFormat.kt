@@ -133,15 +133,19 @@ sealed class DecryptOutcome {
 
 object BackupCodec {
     fun write(cipher: ExportCipher, passphrase: CharArray, plaintext: ByteArray): ByteArray {
+        require(plaintext.size.toLong() <= BackupFormat.MAX_PLAINTEXT)
         val passphraseBytes = charArrayToUtf8(passphrase)
         val salt = cipher.randomBytes(BackupFormat.SALT_BYTES)
-        val key = cipher.deriveKey(
-            passphraseBytes,
-            salt,
-            BackupFormat.DEFAULT_OPSLIMIT,
-            BackupFormat.DEFAULT_MEMLIMIT_KIB.toLong() * 1024L,
-        )
-        passphraseBytes.fill(0)
+        val key = try {
+            cipher.deriveKey(
+                passphraseBytes,
+                salt,
+                BackupFormat.DEFAULT_OPSLIMIT,
+                BackupFormat.DEFAULT_MEMLIMIT_KIB.toLong() * 1024L,
+            )
+        } finally {
+            passphraseBytes.fill(0)
+        }
         val chunks = BackupFormat.splitPlaintext(plaintext)
         val placeholder = BackupHeader(
             formatVersion = BackupFormat.FORMAT_VERSION,
