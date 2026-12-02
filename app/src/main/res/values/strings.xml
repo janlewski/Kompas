@@ -406,4 +406,23 @@
     <string name="tour_target_nav">Highlighted: bottom navigation</string>
     <string name="tour_announcement">Step %1$d of %2$d. %3$s %4$s</string>
     <string name="tour_replay">Replay the tour</string>
+    <string name="history_today">Today</string>
+    <string name="history_yesterday">Yesterday</string>
+    <string name="history_tag">%1$s · %2$s</string>
+    <string name="history_short_physical">Physical</string>
+    <string name="history_short_mental">Mental</string>
+    <string name="history_taken_at">Taken %1$s</string>
+    <string name="history_load_failed">Could not load history.</string>
+    <string name="history_action_failed">Could not save this change.</string>
+    <string name="history_delete_entry">Delete entry</string>
+    <string name="history_delete_record">Delete record</string>
+    <string name="history_delete_checkin_title">Delete this check-in?</string>
+    <string name="history_delete_sleep_title">Delete this sleep record?</string>
+    <string name="history_delete_dose_title">Delete this dose record?</string>
+    <string name="history_delete_permanent">This can\'t be undone.</string>
+    <string name="history_delete_scheduled">The scheduled dose will remain with no record. This can\'t be undone.</string>
+    <string name="history_dose_datetime">%1$s · %2$s</string>
+    <string name="history_current_status">Current status: %1$s</string>
+    <string name="history_choose_status">Choose a status</string>
+    <string name="history_time_taken">Time taken</string>
 </resources>

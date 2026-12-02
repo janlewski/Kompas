@@ -100,6 +100,41 @@ class DaoWriteTest {
     }
 
     @Test
+    fun dateRangeLoadsOnlyItsCheckInsAndTags() =
+        runBlocking {
+            val dao = database.checkInDao()
+            database.tagDao().insert(SymptomTagEntity("tag-1", "ból", "pain", false, null, 0))
+            dao.replace(checkIn("inside", "inside"), listOf("tag-1"))
+            dao.replace(checkIn("outside", "outside").copy(localDate = "2025-12-31"), listOf("tag-1"))
+
+            val (rows, tags) = dao.betweenWithTags("2026-01-01", "2026-01-31")
+            assertEquals(listOf("inside"), rows.map { it.id })
+            assertEquals(listOf(CheckInTagEntity("inside", "tag-1")), tags)
+        }
+
+    @Test
+    fun deletingDoseOutcomesKeepsSnoozeAndOccurrence() =
+        runBlocking {
+            val meds = database.medicationDao()
+            meds.upsert(medication("med-1", "Name"))
+            meds.insertVersion(version("ver-1", "med-1", 1, ScheduleKind.SCHEDULED))
+            meds.upsertOccurrence(occurrence("occ-1", "med-1", "ver-1"))
+            meds.insertEvent(event("taken", "action-taken", "occ-1", "med-1"))
+            meds.insertEvent(event("snooze", "action-snooze", "occ-1", "med-1").copy(status = DoseStatus.SNOOZED))
+            meds.insertEvent(
+                event("corrected", "action-corrected", "occ-1", "med-1").copy(
+                    status = DoseStatus.SKIPPED,
+                    supersedesEventId = "taken",
+                ),
+            )
+
+            meds.deleteOutcomeEvents(listOf("taken", "snooze", "corrected"))
+
+            assertEquals(listOf("snooze"), meds.eventsForOccurrences(listOf("occ-1")).map { it.id })
+            assertEquals("occ-1", meds.occurrence("occ-1")?.id)
+        }
+
+    @Test
     fun uniqueActionIdWakeDateAndOccurrenceKeyHold() = runBlocking {
         val meds = database.medicationDao()
         meds.upsert(medication("med-1", "Name"))

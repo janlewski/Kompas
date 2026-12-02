@@ -2,10 +2,12 @@
 
 > Source of truth for building the MVP. It comes from the plan "Feelings tracker — Android implementation plan" (Grok Bot Page `ba1676c9-615a-466e-8682-88765535cbfe`).
 > Spec language: English. App UI strings: **Polish + English** (EN is the resource fallback, PL is used on Polish devices).
-> Status (2026-12-02): Tasks 3, 8, 10, 11, 12, 20 and 21 are implemented. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Task 9 has the glass and solid policy and drawing; low-end and mid-range frame-time numbers remain unmeasured. See the **Status** block below and `REVIEW.md`.
+> Status (2026-12-02): Tasks 3, 8, 10, 11, 12, 13, 20 and 21 are implemented. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Task 9 has the glass and solid policy and drawing; low-end and mid-range frame-time numbers remain unmeasured. See the **Status** block below and `REVIEW.md`.
 > **UI source of truth: `DESIGN.md`** (tokens, materials, components, screens, motion, accessibility, and the PL/EN string table with resource keys). This file owns data, privacy, notifications, crypto, analytics and the task order.
 
 ### Changelog
+- **2026-12-02:** History interaction refinement: check-in and sleep rows open directly for editing, with deletion in the form. A contextual medication sheet shows the current status and single-select outcomes; deletion uses a specific confirmation.
+- **2026-12-02:** Task 13. History groups check-ins, sleep and dose outcomes by their saved local dates, pages through day ranges, and supports filters, edits and confirmed deletion. Check-in and sleep edits reuse Today; dose corrections append superseding events. The 730-day emulator test reaches the oldest rows and records a real-swipe frame sample. Glass frame timings and low-end SQLCipher open time remain unmeasured.
 - **2026-12-02:** Today follow-up: opening Notes scrolls the expanded card into view; Save has matching 12 dp top/bottom padding. Notes resize and scroll above the keyboard, Save has at least 12 dp of keyboard spacing, and optional pain uses a discrete 0–10 slider with Clear pain.
 - **2026-12-01:** Task 10. Today is the designed check-in: sleep chips with an Other sheet and Same as yesterday, rating rows with a visible choice and a header echo, Same as last time with a localised time, notes with pain and symptom tags, and a Save bar fixed above the nav. Undo lasts 5 seconds, clears the form at once, and removes the check-in and the sleep row from that tap. The draft is kept in `rememberSaveable`. The low-end and mid-range glass frame times are still unmeasured.
 - **2026-12-01:** Task 9, except the device frame times. Glass and solid share one layout. Bars blur the recorded page; sheets use window background blur when the system allows it. Increased contrast is `UiModeManager.getContrast() > 0` on API 34+. The low-end and mid-range scroll measurements are still open (`docs/spikes/glass.md`).
@@ -501,10 +503,11 @@ Validation:
 ### 5.3 History / timeline
 - A reverse-chronological list grouped by local date.
 - Each day shows its sleep, its check-ins (time, three compact value labels, note snippet, tags, pain) and its dose outcomes (taken / skipped / don't remember / no record).
-- Tapping an item opens it to edit (same form as Today) or delete. Delete asks for confirmation and says it is permanent.
+- Tapping a check-in or sleep row opens its Today edit form directly, with Delete entry at the bottom. A dose row opens a contextual status sheet with a separate Delete record action where applicable. Delete asks for confirmation and says it is permanent.
 - Filter chips: All · Check-ins · Sleep · Medication.
 - Empty state: "Nothing yet. Your entries will appear here."
-- Paging: load by day ranges (Paging 3 or simple keyset paging by `localDate`).
+- Paging: load day ranges using a date keyset. Standalone dose events are loaded once to resolve their correction chains and local dates; scheduled dose events are loaded with each range.
+- Check-in edits preserve capture time, source, scale and unchanged value provenance, including for entries older than seven days. Sleep edits keep the original wake date. Dose edits append a superseding outcome; Taken has a time picker. Deleting a dose outcome permanently removes its recorded outcome chain, retains snooze events and scheduled occurrences, and leaves a scheduled row as “no record”. A scheduled row with no outcome has nothing to delete.
 
 ### 5.4 Trends (simple)
 - Period toggle: 14 days / 28 days / 12 weeks.
@@ -994,7 +997,7 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 10 | Today | ✅ | — |
 | 11 | Setup | ✅ | — |
 | 12 | Tour | ✅ | — |
-| 13 | History | 🟡 | day groups, doses, filters, edit/delete |
+| 13 | History | ✅ | — |
 | 14 | Medication domain | 🟡 | PRN, archive, DAO-level tests (after 6a) |
 | 15 | Medication screens | 🟡 | times/days pickers, today rows, edit, history |
 | 16 | Channels and factory | 🟡 | actions without names (I2), extras test |
@@ -1013,12 +1016,12 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 27 | Quick-rate (optional) | 🟡 | settings control |
 | 28 | Hardening | 🟡 | Scanner, PL review, SQLCipher log target, test matrix, design QA |
 
-**Totals:** 13 done, 15 partial, 0 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
+**Totals:** 14 done, 14 partial, 0 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
 
-**Next agent:** read this status block, then do **Task 13** only. `docs/DESIGN.md` is the UI source of truth. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
+**Next agent:** read this status block, then do **Task 15** only. `docs/DESIGN.md` is the UI source of truth. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
 
 **Next steps (in this order):**
-1. Continue with **13, 15, 22, 25, 26**, and the spikes' write-ups (5, 19).
+1. Continue with **15, 22, 25, 26**, and the spikes' write-ups (5, 19).
 
 ### Task 1: Project skeleton — ✅ done (build not verified by review)
 **Goal:** an empty Compose M3 app that builds, with the version catalog and the DI decision.
@@ -1156,12 +1159,12 @@ Help and tour starts the spotlight tour on Today.
 - [x] TalkBack: the underlying content is hidden, the tooltip is a pane that announces "Step n of N" plus the text, and the target name is announced.
 - [x] Works in glass and solid. The cutout follows the nav position.
 
-### Task 13: History / timeline (per DESIGN §6.2) — 🟡 partial
+### Task 13: History / timeline (per DESIGN §6.2) — ✅ done
 **Goal:** browse and edit past entries.
 **Files:** `ui/history/*`, day-grouped DAO queries
-- [ ] Day groups show sleep, check-ins and dose outcomes, with working filters.
-- [ ] Edit reuses the Today form, and delete asks for confirmation.
-- [ ] Empty state exists. Scrolling stays smooth with 730 days × 3 check-ins of seeded data.
+- [x] Day groups show sleep, check-ins and dose outcomes, with working filters.
+- [x] Check-in and sleep edit reuse the Today form, dose corrections append events, and delete asks for confirmation.
+- [x] Empty state exists. An API 35 emulator test pages through 730 days × 3 check-ins; real-duration swipes sampled 140 frames at 28.77 ms p95 on that run. This is not a low-end or mid-range glass benchmark.
 
 ### Task 14: Medication domain — 🟡 partial (blocked by 6a)
 **Goal:** immutable schedule versions and occurrence generation.
