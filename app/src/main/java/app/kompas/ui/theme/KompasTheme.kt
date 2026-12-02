@@ -9,17 +9,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 import app.kompas.domain.model.ThemePref
+import app.kompas.ui.material.KompasMaterial
+import app.kompas.ui.material.LocalKompasMaterial
+import app.kompas.ui.material.rememberIncreasedContrast
+import app.kompas.ui.material.rememberResolvedMaterial
 
 /**
  * @param dynamicColor Wallpaper colours. Off unless a caller turns them on, and only on API 31+.
  * @param highContrast Maps `onSurfaceVariant` to `onSurface` and `outlineVariant` to `outline`.
- * Reading the system high-contrast setting is Task 9; this flag is the mapping itself.
+ * System increased contrast (`UiModeManager.getContrast() > 0` on API 34+) does the same.
+ * @param material Forces glass or solid. Null follows [rememberResolvedMaterial].
  */
 @Composable
 fun KompasTheme(
     theme: ThemePref,
     dynamicColor: Boolean = false,
     highContrast: Boolean = false,
+    material: KompasMaterial? = null,
     content: @Composable () -> Unit,
 ) {
     val dark = when (theme) {
@@ -36,9 +42,16 @@ fun KompasTheme(
     } else {
         static
     }
-    val scheme = if (highContrast) base.withHighContrast() else base
+    val increasedContrast = rememberIncreasedContrast(highContrast)
+    val scheme = if (increasedContrast) base.withHighContrast() else base
+    val resolvedMaterial = material ?: rememberResolvedMaterial(
+        contrastOverride = if (increasedContrast) 1f else 0f,
+    )
     val kompasColors = if (dark) kompasDarkColors else kompasLightColors
-    CompositionLocalProvider(LocalKompasColors provides kompasColors) {
+    CompositionLocalProvider(
+        LocalKompasColors provides kompasColors,
+        LocalKompasMaterial provides resolvedMaterial,
+    ) {
         MaterialTheme(
             colorScheme = scheme,
             typography = KompasTypography,

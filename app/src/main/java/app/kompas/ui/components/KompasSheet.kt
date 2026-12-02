@@ -8,16 +8,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import android.os.Build
+import android.view.WindowManager
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
+import app.kompas.ui.material.KompasMaterial
+import app.kompas.ui.material.LocalKompasMaterial
 import app.kompas.ui.material.KompasSurface
 import app.kompas.ui.material.KompasSurfaceKind
 import app.kompas.ui.nav.ShellTags
@@ -37,6 +45,16 @@ fun KompasSheet(
     onDismiss: () -> Unit,
 ) {
     if (!visible) return
+    val view = LocalView.current
+    val material = LocalKompasMaterial.current
+    val blurPx = with(LocalDensity.current) { 20.dp.roundToPx() }
+    SideEffect {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+        if (Build.VERSION.SDK_INT < 31) return@SideEffect
+        val manager = view.context.getSystemService(WindowManager::class.java)
+        val radius = if (material == KompasMaterial.Glass && manager.isCrossWindowBlurEnabled) blurPx else 0
+        window.setBackgroundBlurRadius(radius)
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),

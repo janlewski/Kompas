@@ -4,7 +4,7 @@
 > Derived from the approved Page "Kompas UI mockups" (Grok Bot Page `25e9349d-0ede-4d71-ad2f-ab47c49cf1c7`).
 > Product name: **Kompas**. Platform: Android, Jetpack Compose, Material 3. Languages: EN (resource fallback) and PL.
 > **Polish strings in §10 are a DRAFT and need a native-speaker review before release.**
-> **Implementation status (2026-12-01):** Task 3 landed the §1 tokens. Wallpaper colour is off unless `KompasTheme(dynamicColor = true)`, and the launcher background is `#4C56C3`. Task 8 landed the shell (bottom nav, Today bar, menu, back on sub-screens) with a solid `KompasSurface`. Materials, Today, setup and the tour are still later tasks (IMPLEMENTATION §14: 9–12, 25, 26). String keys are still the v1 set, renamed to §10 as each screen is rebuilt (IMPLEMENTATION §16.2 item 4), except keys Task 3 and Task 8 added for the rating choice and the shell. See `REVIEW.md` I9.
+> **Implementation status (2026-12-01):** Task 3 landed the §1 tokens. Wallpaper colour is off unless `KompasTheme(dynamicColor = true)`, and the launcher background is `#4C56C3`. Task 8 landed the shell. Task 9 draws glass or solid from one `KompasSurface`; the low-end and mid-range frame times are still unmeasured. Today, setup and the tour are still later tasks (IMPLEMENTATION §14: 10–12, 25, 26). String keys are still the v1 set, renamed to §10 as each screen is rebuilt (IMPLEMENTATION §16.2 item 4), except keys added for the rating choice and the shell. See `REVIEW.md` I9.
 
 ## 0. Ground rules
 
@@ -160,19 +160,20 @@ Rating choices, sleep chips, "Same as yesterday", Yes / Not now, time chips, Sav
 |---|---|
 | API ≥ 31 and the user hasn't changed it | **Glass** (default on) |
 | API < 31 | **Solid**. The Look switch is disabled and explains why. |
-| System high contrast / increased contrast is on. Detect it with a public API that the Task 9 spike confirms, e.g. `UiModeManager.getContrast() > 0` on API 34+. If no public signal exists on a device, treat it as off. | **Solid**, even if glass is on. The Look row says so. |
-| Low-end device (`ActivityManager.isLowRamDevice()`), or the Task 9 spike's frame-time check fails | **Solid** default. The user may still turn glass on. |
-| Battery saver on (`PowerManager.isPowerSaveMode`) | **Solid** while it is on. Re-evaluate on change. |
-| Reduce transparency/blur preference (if the platform exposes one) | **Solid**. |
+| System increased contrast. `UiModeManager.getContrast() > 0` on API 34+ (`0` is the default, the range is [-1, 1]). Below API 34 there is no public signal, so treat it as off. | **Solid**, even if glass is on. The Look row says so. The same condition maps `onSurfaceVariant` to `onSurface` and `outlineVariant` to `outline`. |
+| Low-end device (`ActivityManager.isLowRamDevice()`), or the Task 9 spike's frame-time check fails | **Solid** default. The user may still turn glass on, unless a forced-solid row above applies. |
+| Battery saver on (`PowerManager.isPowerSaveMode`) | **Solid** while it is on. Re-evaluate on `ACTION_POWER_SAVE_MODE_CHANGED`. |
+| Reduce blur. There is no public `Settings` key. The platform signal is `WindowManager.isCrossWindowBlurEnabled()` (API 31+), which is false when Reduce blur effects is on, the GPU cannot blur, or the system disables blur. | **Solid** while it is false. |
 
-> The Task 9 SPIKE must confirm which high-contrast/contrast APIs are public on the target SDK and update this table. Do not guess API names: check the official docs.
+> Confirmed from the Android API reference in the Task 9 spike (`docs/spikes/glass.md`). Do not add another contrast or blur API without checking that page.
 
 ### 2.5 Implementation notes (verified in the Task 9 SPIKE)
-- `Modifier.blur()` blurs the composable's **own** content. It is **not** a backdrop blur.
-- Candidate approach for bars: record the scrolling content into a `GraphicsLayer` (`rememberGraphicsLayer()` + `drawWithContent { layer.record { drawContent() }; drawLayer(layer) }`). In the bar, draw that layer offset to the bar's bounds, clipped to the bar's shape, with `renderEffect = BlurEffect(r, r, TileMode.Clamp)` (API 31+), then draw `glassFill` and the rim on top.
-- Sheets and dialogs in their own window may use window background blur (`Window.setBackgroundBlurRadius`, API 31+) where `WindowManager.isCrossWindowBlurEnabled` is true. Otherwise use the in-window approach or solid.
-- The frost composable is **one** reusable `KompasSurface(kind = Bar | Pill | Sheet | Menu)` that picks glass or solid from `LocalKompasMaterial`. No screen draws frost by hand.
-- Exit criteria for the spike: on a low-end reference device, scrolling Today in glass holds the frame budget (no jank in the Macrobenchmark `FrameTimingMetric` compared with solid beyond an agreed threshold). If it fails, ship solid as the default for that device class.
+- `Modifier.blur()` blurs the composable's **own** content. It is **not** a backdrop blur. Kompas uses it only for the ambient wash.
+- Bars record the page with `rememberGraphicsLayer()` and `GraphicsLayer.record`. In glass, the bar draws that layer shifted into the bar's bounds with `renderEffect = BlurEffect(20.dp, 20.dp, TileMode.Clamp)`, then `glassFill` and a 1 dp `glassRim` (bottom edge of the top bar, top edge of the bottom bar).
+- The overflow menu is its own popup window, so it cannot sample that layer. Glass menus use `glassFill` and a full rim.
+- Sheets use `Window.setBackgroundBlurRadius` (20 dp in pixels) when `WindowManager.isCrossWindowBlurEnabled` is true, with the same `glassFill` on top. Otherwise the radius is 0 and the fill stays.
+- `KompasSurface(kind = Bar | Pill | Sheet | Menu)` reads `LocalKompasMaterial`. No screen draws frost by hand. The bottom nav keeps the solid bar's bounds in glass so the labels do not move. The inset pill in §1.6 is not drawn yet for that reason.
+- Frame timing of Today scrolling, glass against solid, is still unmeasured on a low-end phone and a mid-range phone. See `docs/spikes/glass.md`. Until those numbers exist, a low-RAM device is the only device-class reason for a solid default.
 
 ### 2.6 Settings → Look
 | Row | Control | Default | Notes |

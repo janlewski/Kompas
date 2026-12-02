@@ -1,16 +1,40 @@
 package app.kompas.ui.nav
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import app.kompas.ui.material.KompasBackdrop
+import app.kompas.ui.material.KompasMaterial
+import app.kompas.ui.material.LocalKompasBackdrop
+import app.kompas.ui.material.LocalKompasMaterial
+import app.kompas.ui.theme.LocalKompasColors
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -55,14 +79,57 @@ fun AppNavHost(
         }
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.surface,
-        topBar = {
+    val backdrop = remember { KompasBackdrop() }
+    val layer = rememberGraphicsLayer()
+    backdrop.layer = layer
+    val density = LocalDensity.current
+    var topPx by remember { mutableIntStateOf(0) }
+    var bottomPx by remember { mutableIntStateOf(0) }
+    val topPad = with(density) { topPx.toDp() }
+    val bottomPad = if (destination.tab) with(density) { bottomPx.toDp() } else 0.dp
+    val glass = LocalKompasMaterial.current == KompasMaterial.Glass
+    CompositionLocalProvider(LocalKompasBackdrop provides backdrop) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .onGloballyPositioned { backdrop.origin = it.positionInRoot() }
+                    .drawWithContent {
+                        layer.record(
+                            density = this,
+                            layoutDirection = layoutDirection,
+                            size = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+                        ) {
+                            this@drawWithContent.drawContent()
+                        }
+                        drawLayer(layer)
+                    },
+            ) {
+                if (glass) AmbientWash()
+                NavHost(
+                    navController = navController,
+                    startDestination = AppDestination.Today.route,
+                    modifier = Modifier.padding(top = topPad, bottom = bottomPad),
+                ) {
+                    composable(AppDestination.Today.route) { today() }
+                    composable(AppDestination.History.route) { history() }
+                    composable(AppDestination.Trends.route) { trends() }
+                    composable(AppDestination.Meds.route) { meds() }
+                    composable(AppDestination.Reminders.route) { reminders() }
+                    composable(AppDestination.Status.route) { status() }
+                    composable(AppDestination.Backup.route) { backup() }
+                    composable(AppDestination.Settings.route) { settings() }
+                    composable(AppDestination.Help.route) { help() }
+                }
+            }
             KompasTopBar(
                 title = stringResource(destination.label),
                 subtitle = if (destination == AppDestination.Today) dateLine else null,
                 detail = if (destination == AppDestination.Today) checkInLine else null,
                 onBack = if (destination.tab) null else ({ navController.popBackStack() }),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .onSizeChanged { topPx = it.height },
                 actions = {
                     if (destination.tab) {
                         KompasMenu(
@@ -74,28 +141,39 @@ fun AppNavHost(
                     }
                 },
             )
-        },
-        bottomBar = {
             if (destination.tab) {
-                KompasNavBar(selected = destination, onSelect = ::open)
+                KompasNavBar(
+                    selected = destination,
+                    onSelect = ::open,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .onSizeChanged { bottomPx = it.height },
+                )
             }
-        },
-    ) { padding ->
-        NavHost(
-            navController = navController,
-            startDestination = AppDestination.Today.route,
-            modifier = Modifier.padding(padding),
-        ) {
-            composable(AppDestination.Today.route) { today() }
-            composable(AppDestination.History.route) { history() }
-            composable(AppDestination.Trends.route) { trends() }
-            composable(AppDestination.Meds.route) { meds() }
-            composable(AppDestination.Reminders.route) { reminders() }
-            composable(AppDestination.Status.route) { status() }
-            composable(AppDestination.Backup.route) { backup() }
-            composable(AppDestination.Settings.route) { settings() }
-            composable(AppDestination.Help.route) { help() }
         }
+    }
+}
+
+@Composable
+private fun AmbientWash() {
+    val colors = LocalKompasColors.current
+    Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .size(280.dp)
+                .align(Alignment.TopEnd)
+                .offset(x = 40.dp, y = (-60).dp)
+                .blur(46.dp)
+                .background(colors.ambientA, CircleShape),
+        )
+        Box(
+            Modifier
+                .size(300.dp)
+                .align(Alignment.BottomStart)
+                .offset(x = (-40).dp, y = 80.dp)
+                .blur(50.dp)
+                .background(colors.ambientB, CircleShape),
+        )
     }
 }
 

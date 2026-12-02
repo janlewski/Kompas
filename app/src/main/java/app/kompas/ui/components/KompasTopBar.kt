@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.kompas.R
+import app.kompas.ui.material.KompasRim
 import app.kompas.ui.material.KompasSurface
 import app.kompas.ui.material.KompasSurfaceKind
 import app.kompas.ui.nav.ShellTags
@@ -37,7 +38,13 @@ fun KompasTopBar(
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    KompasSurface(kind = KompasSurfaceKind.Bar, modifier = modifier.fillMaxWidth()) {
+    KompasSurface(
+        kind = KompasSurfaceKind.Bar,
+        rim = KompasRim.Bottom,
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(ShellTags.TOP_BAR),
+    ) {
         Row(
             modifier = Modifier
                 .windowInsetsPadding(WindowInsets.statusBars)

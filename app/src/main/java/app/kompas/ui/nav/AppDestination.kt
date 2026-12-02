@@ -29,6 +29,7 @@ enum class AppDestination(
 object ShellTags {
     const val MENU = "menu_open"
     const val BACK = "nav_back"
+    const val TOP_BAR = "top_bar"
     const val SHEET_PRIMARY = "sheet_primary"
     const val SHEET_SECONDARY = "sheet_secondary"
 
