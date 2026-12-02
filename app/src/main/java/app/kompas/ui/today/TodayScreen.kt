@@ -52,6 +52,15 @@ import app.kompas.ui.components.RatingRow
 import app.kompas.ui.components.SaveBar
 import app.kompas.ui.components.SleepCard
 import app.kompas.ui.components.kompasConfirm
+import app.kompas.ui.tour.LocalTour
+import app.kompas.ui.tour.TourTarget
+import app.kompas.ui.tour.tourTarget
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import androidx.compose.ui.geometry.Rect
 import app.kompas.ui.nav.LocalShellChrome
 import app.kompas.ui.theme.KompasSpacing
 import app.kompas.ui.theme.LocalReducedMotion
@@ -96,8 +105,42 @@ fun TodayScreen(
     val retryText = stringResource(R.string.action_retry)
     val tagError = stringResource(R.string.error_save_failed)
     val scroll = rememberScrollState()
-    var dockedPx by remember { mutableIntStateOf(0) }
+    val tour = LocalTour.current
+    val reducedMotion = rememberReducedMotion()
+    val targets = buildList {
+        if (mask and TILE_SLEEP != 0) add(TourTarget.Sleep)
+        if (ratingsCardVisible(mask)) add(TourTarget.Ratings)
+        if (mask and TILE_NOTES != 0) add(TourTarget.Notes)
+        add(TourTarget.Save)
+        add(TourTarget.Nav)
+    }
+    LaunchedEffect(tour, targets) { tour?.targets = targets }
+    DisposableEffect(tour) { onDispose { tour?.targets = emptyList() } }
+    val screenHeightDp = LocalConfiguration.current.screenHeightDp
     val density = LocalDensity.current
+    val currentTarget = tour?.current
+    LaunchedEffect(currentTarget) {
+        if (currentTarget == TourTarget.Sleep || currentTarget == TourTarget.Ratings || currentTarget == TourTarget.Notes) {
+            val bounds = snapshotFlow { tour.bounds[currentTarget] }.filterNotNull().first()
+            val topMargin = with(density) { (chrome.top + 104.dp).toPx() }
+            val bottomMargin = with(density) { (chrome.bottom + 160.dp).toPx() }
+            val screenHeight = with(density) { screenHeightDp.dp.toPx() }
+            val delta = when {
+                bounds.top < topMargin -> bounds.top - topMargin
+                bounds.bottom > screenHeight - bottomMargin -> bounds.bottom - (screenHeight - bottomMargin)
+                else -> 0f
+            }
+            val destination = (scroll.value + delta.toInt()).coerceIn(0, scroll.maxValue)
+            if (reducedMotion) {
+                scroll.scrollTo(destination)
+            } else {
+                val extraTop = with(density) { 104.dp.toPx() }
+                val extraBottom = with(density) { 160.dp.toPx() }
+                tour.requesters[currentTarget]?.bringIntoView(Rect(0f, -extraTop, bounds.width, bounds.height + extraBottom))
+            }
+        }
+    }
+    var dockedPx by remember { mutableIntStateOf(0) }
     val docked = with(density) { dockedPx.toDp() }
     val imeOpen = WindowInsets.ime.getBottom(density) > 0
     val lift = when {
@@ -148,7 +191,7 @@ fun TodayScreen(
             ) {
                 if (allTilesOff) Text(stringResource(R.string.setup_all_off), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (mask and TILE_SLEEP != 0) {
-                    SleepCard(
+                    Box(Modifier.tourTarget(TourTarget.Sleep)) { SleepCard(
                         mode = sleepCardMode(now, savedSleepMinutes, draft),
                         presets = presets,
                         minutes = draft.sleepMinutes,
@@ -166,19 +209,19 @@ fun TodayScreen(
                             val saved = savedSleepMinutes ?: return@SleepCard
                             state.update(state.draft.editSaved(saved, reused = savedSleepReused))
                         },
-                    )
+                    ) }
                 }
                 if (ratingsCardVisible(mask)) {
-                    RatingsCard(
+                    Box(Modifier.tourTarget(TourTarget.Ratings)) { RatingsCard(
                         draft = draft,
                         mask = mask,
                         zone = zone,
                         sameAsLast = sameAsLast,
                         onDraft = state::update,
-                    )
+                    ) }
                 }
                 if (mask and TILE_NOTES != 0) {
-                    NotesExpander(
+                    Box(Modifier.tourTarget(TourTarget.Notes)) { NotesExpander(
                         expanded = draft.notesOpen,
                         note = draft.note,
                         pain = draft.pain,
@@ -198,7 +241,7 @@ fun TodayScreen(
                                 }
                             }
                         },
-                    )
+                    ) }
                 }
             }
             Column(
@@ -212,6 +255,7 @@ fun TodayScreen(
                     enabled = draft.hasInput(mask) && !state.saving && !state.undoPending,
                     solidStrip = !chrome.contentUnderBars,
                     onSave = ::launchSave,
+                    modifier = Modifier.tourTarget(TourTarget.Save),
                 )
             }
         }

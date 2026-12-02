@@ -370,4 +370,23 @@
     <string name="action_next">Dalej</string>
     <string name="action_yes">Tak</string>
     <string name="action_not_now">Nie teraz</string>
+    <string name="tour_offer_title">Krótki przewodnik (20 s)?</string>
+    <string name="tour_offer_body">Pokaże najważniejsze miejsca ekranu Dziś. Możesz przerwać w każdej chwili.</string>
+    <string name="tour_show_me">Pokaż mi</string>
+    <string name="tour_not_now">Nie teraz</string>
+    <string name="tour_skip">Pomiń</string>
+    <string name="tour_step_counter">%1$d z %2$d</string>
+    <string name="tour_pane_title">Przewodnik</string>
+    <string name="tour_step_sleep">Wybierz długość snu albo jednym stuknięciem użyj wczorajszej.</string>
+    <string name="tour_step_ratings">Stuknij, jak się czujesz. Stuknij ponownie, aby wyczyścić.</string>
+    <string name="tour_step_notes">Notatki są opcjonalne. Otwórz je, by dodać tekst, ból 0–10 lub objawy.</string>
+    <string name="tour_step_save">Zapisz jest zawsze tutaj. Włącza się, gdy coś wybierzesz.</string>
+    <string name="tour_step_nav">Historia, Trendy i Leki są tutaj na dole. Przewodnik powtórzysz z menu.</string>
+    <string name="tour_target_sleep">Wyróżnione: sen</string>
+    <string name="tour_target_ratings">Wyróżnione: oceny</string>
+    <string name="tour_target_notes">Wyróżnione: notatki</string>
+    <string name="tour_target_save">Wyróżnione: przycisk Zapisz</string>
+    <string name="tour_target_nav">Wyróżnione: dolna nawigacja</string>
+    <string name="tour_announcement">Krok %1$d z %2$d. %3$s %4$s</string>
+    <string name="tour_replay">Powtórz przewodnik</string>
 </resources>

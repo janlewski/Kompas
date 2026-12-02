@@ -2,7 +2,7 @@
 
 > Source of truth for building the MVP. It comes from the plan "Feelings tracker — Android implementation plan" (Grok Bot Page `ba1676c9-615a-466e-8682-88765535cbfe`).
 > Spec language: English. App UI strings: **Polish + English** (EN is the resource fallback, PL is used on Polish devices).
-> Status (2026-12-01): code exists in https://github.com/janlewski/Kompas. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Tasks 3, 8 and 10 are in. Task 9 has the glass and solid policy and drawing; the low-end and mid-range frame-time numbers are still missing. **Task 11 is implemented** (setup, §14). The next task is 12 unless measuring the Task 9 frame times. Do not redo the fix-up tasks, Tasks 3, 8, 9 or 10. See the **Status** block below and `REVIEW.md`.
+> Status (2026-12-01): code exists in https://github.com/janlewski/Kompas. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Tasks 3, 8 and 10 are in. Task 9 has the glass and solid policy and drawing; the low-end and mid-range frame-time numbers are still missing. **Tasks 11 and 12 are implemented** (setup and spotlight tour, §14). The next task is 21 unless measuring the Task 9 frame times. Do not redo the fix-up tasks, Tasks 3, 8, 9 or 10. See the **Status** block below and `REVIEW.md`.
 > **UI source of truth: `DESIGN.md`** (tokens, materials, components, screens, motion, accessibility, and the PL/EN string table with resource keys). This file owns data, privacy, notifications, crypto, analytics and the task order.
 
 ### Changelog
@@ -990,11 +990,11 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 6 | Full schema v1 | ✅ | — |
 | 6a | **Fix-up: `@Upsert` and DAO tests** | ✅ | — |
 | 7 | Check-in and sleep domain | ✅ | — |
-| 8 | App shell | ✅ | Help and tour opens the help screen until Task 12 |
+| 8 | App shell | ✅ | — |
 | 9 | Glass / solid | 🟡 | frame timing on a low-end phone and a mid-range phone |
 | 10 | Today | ✅ | — |
 | 11 | Setup | ✅ | — |
-| 12 | Tour | ⬜ | everything |
+| 12 | Tour | ✅ | — |
 | 13 | History | 🟡 | day groups, doses, filters, edit/delete |
 | 14 | Medication domain | 🟡 | PRN, archive, DAO-level tests (after 6a) |
 | 15 | Medication screens | 🟡 | times/days pickers, today rows, edit, history |
@@ -1014,13 +1014,13 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 27 | Quick-rate (optional) | 🟡 | settings control |
 | 28 | Hardening | 🟡 | Scanner, PL review, SQLCipher log target, test matrix, design QA |
 
-**Totals:** 10 done, 17 partial, 1 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
+**Totals:** 11 done, 17 partial, 0 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
 
-**Next agent:** read this status block, then do **Task 12** only. `docs/DESIGN.md` is the UI source of truth. Leave the encrypted database, scheduler, and notification behaviour alone unless a task checkbox names them. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Checks: `./gradlew :app:testDebugUnitTest :app:lintDebug`. Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
+**Next agent:** read this status block, then do **Task 21** only. `docs/DESIGN.md` is the UI source of truth. Leave the encrypted database, scheduler, and notification behaviour alone unless a task checkbox names them. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Checks: `./gradlew :app:testDebugUnitTest :app:lintDebug`. Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
 
 **Next steps (in this order):**
-1. **Task 12**. Task 11 requests notification permission in setup; the existing later reminders/medication permission prompts remain available. Task 12 replaces the Help and tour menu action, which currently opens the help screen.
-2. Then finish **21** (restore UI and a crash-safe swap), **20** (I6), **13, 15, 22, 25, 26**, and the spikes' write-ups (5, 19).
+1. Finish **21** (restore UI and a crash-safe swap).
+2. Then finish **20** (I6), **13, 15, 22, 25, 26**, and the spikes' write-ups (5, 19).
 
 ### Task 1: Project skeleton — ✅ done (build not verified by review)
 **Goal:** an empty Compose M3 app that builds, with the version catalog and the DI decision.
@@ -1107,7 +1107,7 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 - [x] Bars and the menu draw through a `KompasSurface` placeholder (solid only for now), so Task 9 can switch materials in one place.
 - [x] UI tests: nav labels present at 200% font, and every target is ≥ 48 dp.
 
-Help and tour opens the existing help screen until Task 12 starts the tour.
+Help and tour starts the spotlight tour on Today.
 
 ### Task 9: SPIKE + build: glass and solid materials — 🟡 partial
 **Goal:** prove backdrop blur with platform APIs only, then ship `KompasSurface` with glass and solid (DESIGN §2).
@@ -1147,16 +1147,16 @@ Help and tour opens the existing help screen until Task 12 starts the tour.
 - [x] *(review 2026-11-26)* Replaces the legacy onboarding in `ui/KompasApp.kt` (including its Help-button bug). Migrates the DataStore key `onboarding_completed` → `setupCompleted` (an existing `true` also sets `tourOffered`).
 - [x] *(review)* Page 3 requests `POST_NOTIFICATIONS` (takes over from 18a's interim request).
 
-### Task 12: Spotlight tour (per DESIGN §5) — ⬜ not started
+### Task 12: Spotlight tour (per DESIGN §5) — ✅ done
 **Goal:** the optional 5-step tour over the real Today screen.
 **Files:** `ui/tour/TourController.kt`, `ui/tour/TourOverlay.kt`, `ui/tour/TourTarget.kt`, Today target modifiers, strings (DESIGN §10.4)
-- [ ] Offered once on Today after setup (sheet: Show me around / Not now). `tourOffered` is persisted.
-- [ ] Steps run top to bottom: Sleep → ratings → Notes → Save → bottom nav. Hidden targets are skipped and the counter renumbers.
-- [ ] Scrim with a rounded cutout from `onGloballyPositioned` bounds and a 2 dp ring. The tooltip sits above or below the target. Skip / Back / Next / Done all work, and system back = Skip.
-- [ ] Targets are brought into view before each step. Steps animate over 280 ms and jump with reduced motion.
-- [ ] Replay from the Today menu (Help and tour) and from Settings → Help.
-- [ ] TalkBack: the underlying content is hidden, the tooltip is a pane that announces "Step n of N" plus the text, and the target name is announced.
-- [ ] Works in glass and solid. The cutout follows the nav position.
+- [x] Offered once on Today after setup (sheet: Show me around / Not now). `tourOffered` is persisted.
+- [x] Steps run top to bottom: Sleep → ratings → Notes → Save → bottom nav. Hidden targets are skipped and the counter renumbers.
+- [x] Scrim with a rounded cutout from `onGloballyPositioned` bounds and a 2 dp ring. The tooltip sits above or below the target. Skip / Back / Next / Done all work, and system back = Skip.
+- [x] Targets are brought into view before each step. Steps animate over 280 ms and jump with reduced motion.
+- [x] Replay from the Today menu (Help and tour) and from Settings → Help.
+- [x] TalkBack: the underlying content is hidden, the tooltip is a pane that announces "Step n of N" plus the text, and the target name is announced.
+- [x] Works in glass and solid. The cutout follows the nav position.
 
 ### Task 13: History / timeline (per DESIGN §6.2) — 🟡 partial
 **Goal:** browse and edit past entries.
