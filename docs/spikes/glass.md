@@ -28,3 +28,7 @@ The bottom nav stays a full-width bar in both materials. The glass inset pill in
 ## Frame timing
 
 Not measured. The exit criterion is a Macrobenchmark `FrameTimingMetric` of Today scrolling in glass against solid, on a low-end phone and a mid-range phone. This session had an API 35 emulator and did not record those two devices, so no number is invented here. Until that run exists, `frameTimingAllowsGlass` stays true and only `isLowRamDevice()` selects the solid default for a device class.
+
+## Separate visual issue
+
+The two decorative blurred circles in the glass background can show square edges. Their blur appears to be clipped to rectangular bounds; investigate and fix separately from Task 11. This observation is not a frame-time measurement.

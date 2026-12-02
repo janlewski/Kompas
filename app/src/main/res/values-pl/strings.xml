@@ -339,4 +339,35 @@
         <item quantity="many">%1$d godzin</item>
         <item quantity="other">%1$d godziny</item>
     </plurals>
+    <string name="welcome_body">Prywatne miejsce, żeby zapisać, jak się czujesz. Kilka sekund.</string>
+    <string name="welcome_line_private">Zostaje w tym telefonie. Bez internetu, bez konta i bez analityki.</string>
+    <string name="welcome_line_no_diagnosis">Zapisuje to, co wpiszesz. Nie diagnozuje i nie doradza dawek.</string>
+    <string name="welcome_line_fast">Wpis to kilka stuknięć. Notatki są opcjonalne.</string>
+    <string name="welcome_guardian">Korzystaj z Kompasu razem z rodzicem lub opiekunem.</string>
+    <string name="welcome_emergency">W nagłym wypadku dzwoń pod 112.</string>
+    <string name="welcome_help_numbers">Numery pomocy</string>
+    <string name="welcome_wording">Słowa: %1$s</string>
+    <string name="wording_general">Ogólne</string>
+    <string name="wording_under13">Poniżej 13 lat</string>
+    <string name="setup_next_means">Dalej znaczy: rozumiem</string>
+    <string name="setup_tiles_title">Co ma być w dzisiejszym wpisie?</string>
+    <string name="setup_tiles_body">Wszystko jest włączone. Wyłącz to, czego nie chcesz.</string>
+    <string name="setup_reminder_title">Przypomnienie</string>
+    <string name="setup_reminder_question">Dodać przypomnienie o wpisie?</string>
+    <string name="setup_reminder_sub">Zwykle wystarcza jedno dziennie. Więcej dodasz później.</string>
+    <string name="setup_reminder_when">O której?</string>
+    <string name="time_custom">Inna</string>
+    <string name="setup_answer_reminder">Przypomnienie · %1$s</string>
+    <string name="setup_answer_none">Bez przypomnienia</string>
+    <string name="setup_tap_to_change">Stuknij, aby zmienić</string>
+    <string name="setup_notif_rationale">Za chwilę Android zapyta o zgodę na powiadomienia. Kompas używa ich tylko do Twoich przypomnień.</string>
+    <string name="setup_battery_note">Android może opóźniać przypomnienia, a wymuszone zatrzymanie aplikacji anuluje je do jej ponownego otwarcia.</string>
+    <string name="setup_reminder_later">Przypomnienia dodasz później z menu na ekranie Dziś.</string>
+    <string name="notif_denied_snackbar">Przypomnienia się nie pojawią. Możesz to zmienić w Stanie.</string>
+    <string name="help_112">112: numer alarmowy</string>
+    <string name="help_999">999: pogotowie ratunkowe</string>
+    <string name="setup_all_off">Notatki pozostają dostępne. Kafelki możesz zmienić później w Ustawieniach.</string>
+    <string name="action_next">Dalej</string>
+    <string name="action_yes">Tak</string>
+    <string name="action_not_now">Nie teraz</string>
 </resources>

@@ -2,7 +2,7 @@
 
 > Source of truth for building the MVP. It comes from the plan "Feelings tracker — Android implementation plan" (Grok Bot Page `ba1676c9-615a-466e-8682-88765535cbfe`).
 > Spec language: English. App UI strings: **Polish + English** (EN is the resource fallback, PL is used on Polish devices).
-> Status (2026-12-01): code exists in https://github.com/janlewski/Kompas. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Tasks 3, 8 and 10 are in. Task 9 has the glass and solid policy and drawing; the low-end and mid-range frame-time numbers are still missing. **Next agent: do Task 11 only** (setup, §14) unless you are measuring the Task 9 frame times. Then 12. Do not redo the fix-up tasks, Tasks 3, 8, 9 or 10. See the **Status** block below and `REVIEW.md`.
+> Status (2026-12-01): code exists in https://github.com/janlewski/Kompas. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Tasks 3, 8 and 10 are in. Task 9 has the glass and solid policy and drawing; the low-end and mid-range frame-time numbers are still missing. **Task 11 is implemented** (setup, §14). The next task is 12 unless measuring the Task 9 frame times. Do not redo the fix-up tasks, Tasks 3, 8, 9 or 10. See the **Status** block below and `REVIEW.md`.
 > **UI source of truth: `DESIGN.md`** (tokens, materials, components, screens, motion, accessibility, and the PL/EN string table with resource keys). This file owns data, privacy, notifications, crypto, analytics and the task order.
 
 ### Changelog
@@ -394,7 +394,7 @@ Quiet hours **never shift** medication times.
 | endDate | String? | |
 | note | String? | |
 
-DataStore (unencrypted, never health data) holds `appLanguage` (`system`/`pl`/`en`), `theme` (`system`/`light`/`dark`), `material` (`auto`/`glass`/`solid`), `dynamicColor` (default false), `setupCompleted` and `tourOffered`. *As built (2026-11-26):* the store is `ui_prefs` with keys `app_language`, `theme` and `onboarding_completed`. Task 11 renames `onboarding_completed` → `setupCompleted` with a one-time migration (treat an existing `true` as setup done and `tourOffered = true`). Keep `app_language` and `theme` as they are; the spec names above are logical names.
+DataStore (unencrypted, never health data) holds `appLanguage` (`system`/`pl`/`en`), `theme` (`system`/`light`/`dark`), `material` (`auto`/`glass`/`solid`), `dynamicColor` (default false), `setupCompleted` and `tourOffered`. *As built:* the store is `ui_prefs` with keys `app_language`, `theme`, `setupCompleted` and `tourOffered`. Task 11 migrated `onboarding_completed` → `setupCompleted` (treat an existing `true` as setup done and `tourOffered = true`). Keep `app_language` and `theme` as they are; the spec names above are logical names.
 
 ### 4.2 Relations (Room `@Relation` POJOs)
 - `CheckInWithTags`: a check_in plus its tags via `check_in_tag`.
@@ -993,7 +993,7 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 8 | App shell | ✅ | Help and tour opens the help screen until Task 12 |
 | 9 | Glass / solid | 🟡 | frame timing on a low-end phone and a mid-range phone |
 | 10 | Today | ✅ | — |
-| 11 | Setup | 🟡 | replace the legacy 5-step onboarding with the 3-page setup; ask for POST_NOTIFICATIONS |
+| 11 | Setup | ✅ | — |
 | 12 | Tour | ⬜ | everything |
 | 13 | History | 🟡 | day groups, doses, filters, edit/delete |
 | 14 | Medication domain | 🟡 | PRN, archive, DAO-level tests (after 6a) |
@@ -1014,12 +1014,12 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 27 | Quick-rate (optional) | 🟡 | settings control |
 | 28 | Hardening | 🟡 | Scanner, PL review, SQLCipher log target, test matrix, design QA |
 
-**Totals:** 9 done, 18 partial, 1 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
+**Totals:** 10 done, 17 partial, 1 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
 
-**Next agent:** read this status block, then do **Task 11** only. `docs/DESIGN.md` is the UI source of truth. Leave the encrypted database, scheduler, and notification behaviour alone unless a task checkbox names them. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Checks: `./gradlew :app:testDebugUnitTest :app:lintDebug`. Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
+**Next agent:** read this status block, then do **Task 12** only. `docs/DESIGN.md` is the UI source of truth. Leave the encrypted database, scheduler, and notification behaviour alone unless a task checkbox names them. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Checks: `./gradlew :app:testDebugUnitTest :app:lintDebug`. Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
 
 **Next steps (in this order):**
-1. **Task 11**, then **12**. Task 11 takes over the notification-permission request from 18a. Task 12 replaces the Help and tour menu action, which currently opens the help screen.
+1. **Task 12**. Task 11 requests notification permission in setup; the existing later reminders/medication permission prompts remain available. Task 12 replaces the Help and tour menu action, which currently opens the help screen.
 2. Then finish **21** (restore UI and a crash-safe swap), **20** (I6), **13, 15, 22, 25, 26**, and the spikes' write-ups (5, 19).
 
 ### Task 1: Project skeleton — ✅ done (build not verified by review)
@@ -1134,18 +1134,18 @@ Help and tour opens the existing help screen until Task 12 starts the tour.
 - [x] *(review)* State lives in a `TodayState` holder that survives rotation, a language change and process death (`rememberSaveable` / `SavedStateHandle`). The date refreshes after midnight.
 - [x] *(review)* `ui/KompasApp.kt` is split: Today moves to `ui/today/*`.
 
-### Task 11: Setup flow (3 pages, per DESIGN §4) — 🟡 partial (legacy onboarding)
+### Task 11: Setup flow (3 pages, per DESIGN §4) — ✅ done
 **Goal:** the short first-run setup that replaces the old 6-screen onboarding.
 **Files:** `ui/setup/*`, `ui/components/SetupNavRow.kt`, `data/prefs/UiPrefsDataStore.kt`, `data/repo/SettingsRepository.kt`, `ui/help/HelpNumbersScreen.kt`, strings (DESIGN §10.2)
-- [ ] Nav row: Back (disabled on page 1, never exits), progress line 0/50/100%, Forward arrow then tick. Forward **ignores taps for 600 ms** after each page and is drawn at 50% alpha during the guard.
-- [ ] Page 1: Welcome with the wash, Kompas, the three lines, the emergency line, Help numbers, and Wording (General / Under 13 adds the guardian line). The caption reads "Next means: I understand".
-- [ ] Page 2: five switches, all on, and the whole row toggles. The choice drives which Today tiles appear.
-- [ ] Page 3: the four states from DESIGN §4.3. The rationale is shown **before** `POST_NOTIFICATIONS` (API 33+). The battery note appears only after a time is chosen. The tick while unanswered stores no reminder.
-- [ ] Slide 300 ms between pages, an instant cross-fade with reduced motion. Leaving mid-setup resumes on the same page.
-- [ ] `setupCompleted` is stored in DataStore; the age band is stored in Room `app_settings`.
-- [ ] UI tests: a double tap on Forward cannot skip page 1; the denied-permission path shows the snackbar on Today.
-- [ ] *(review 2026-11-26)* Replaces the legacy onboarding in `ui/KompasApp.kt` (including its Help-button bug). Migrates the DataStore key `onboarding_completed` → `setupCompleted` (an existing `true` also sets `tourOffered`).
-- [ ] *(review)* Page 3 requests `POST_NOTIFICATIONS` (takes over from 18a's interim request).
+- [x] Nav row: Back (disabled on page 1, never exits), progress line 0/50/100%, Forward arrow then tick. Forward **ignores taps for 600 ms** after each page and is drawn at 50% alpha during the guard.
+- [x] Page 1: Welcome with the wash, Kompas, the three lines, the emergency line, Help numbers, and Wording (General / Under 13 adds the guardian line). The caption reads "Next means: I understand".
+- [x] Page 2: five switches, all on, and the whole row toggles. The choice drives which Today tiles appear.
+- [x] Page 3: the four states from DESIGN §4.3. The rationale is shown **before** `POST_NOTIFICATIONS` (API 33+). The battery note appears only after a time is chosen. The tick while unanswered stores no reminder.
+- [x] Slide 300 ms between pages, an instant cross-fade with reduced motion. Leaving mid-setup resumes on the same page.
+- [x] `setupCompleted` is stored in DataStore; the age band is stored in Room `app_settings`.
+- [x] UI tests: a double tap on Forward cannot skip page 1; the denied-permission path shows the snackbar on Today.
+- [x] *(review 2026-11-26)* Replaces the legacy onboarding in `ui/KompasApp.kt` (including its Help-button bug). Migrates the DataStore key `onboarding_completed` → `setupCompleted` (an existing `true` also sets `tourOffered`).
+- [x] *(review)* Page 3 requests `POST_NOTIFICATIONS` (takes over from 18a's interim request).
 
 ### Task 12: Spotlight tour (per DESIGN §5) — ⬜ not started
 **Goal:** the optional 5-step tour over the real Today screen.
@@ -1350,7 +1350,7 @@ Help and tour opens the existing help screen until Task 12 starts the tour.
 | Backup payload codec | hand-written JSON lines (`export/BackupJson.kt`), no kotlinx-serialization | — |
 | Background work | WorkManager with on-demand init (default initializer removed), daily `MaintenanceWorker` | `App.kt`, manifest |
 | Important channel | ships in v1, created lazily when a medication is marked Important (was open decision 5) | `platform/notify/Channels.kt` |
-| DataStore | store `ui_prefs`, keys `app_language`, `theme`, `onboarding_completed` (→ `setupCompleted` in Task 11) | `data/prefs/UiPrefsDataStore.kt` |
+| DataStore | store `ui_prefs`, keys `app_language`, `theme`, `setupCompleted` and `tourOffered` | `data/prefs/UiPrefsDataStore.kt` |
 | Permissions allow-list | POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED, SCHEDULE_EXACT_ALARM, WAKE_LOCK (WorkManager), `com.janlewski.kompas.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (AndroidX) | `scripts/allowed-permissions.txt` |
 | i18n tooling | pseudo-locales in debug, `localeConfig` en/pl | `app/build.gradle.kts`, `res/xml/locales_config.xml` |
 | Release | signed in GitHub Actions from repository secrets, with the permission check on the APK | `.github/workflows/release.yml` |

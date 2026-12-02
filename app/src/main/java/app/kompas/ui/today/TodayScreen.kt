@@ -72,6 +72,7 @@ sealed interface SaveFeedback {
 fun TodayScreen(
     state: TodayState,
     mask: Int,
+    allTilesOff: Boolean = false,
     presets: List<Int>,
     yesterdayMinutes: Int?,
     savedSleepMinutes: Int?,
@@ -145,6 +146,7 @@ fun TodayScreen(
                     ),
                 verticalArrangement = Arrangement.spacedBy(KompasSpacing.space3),
             ) {
+                if (allTilesOff) Text(stringResource(R.string.setup_all_off), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (mask and TILE_SLEEP != 0) {
                     SleepCard(
                         mode = sleepCardMode(now, savedSleepMinutes, draft),
