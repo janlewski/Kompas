@@ -128,7 +128,7 @@ fun TodayDraft.withNote(value: String): TodayDraft =
 
 fun TodayDraft.toggleNotes(): TodayDraft = copy(notesOpen = !notesOpen)
 
-fun TodayDraft.togglePain(value: Int): TodayDraft = copy(pain = pain.toggled(value))
+fun TodayDraft.withPain(value: Int?): TodayDraft = copy(pain = value?.coerceIn(0, 10))
 
 fun TodayDraft.toggleTag(id: String): TodayDraft {
     val next = if (id in tagIds) tagIds - id else tagIds + id

@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -56,11 +56,11 @@ import app.kompas.ui.nav.LocalShellChrome
 import app.kompas.ui.theme.KompasSpacing
 import app.kompas.ui.theme.LocalReducedMotion
 import app.kompas.ui.theme.rememberReducedMotion
-import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 sealed interface SaveFeedback {
     data object Saved : SaveFeedback
@@ -99,7 +99,11 @@ fun TodayScreen(
     val density = LocalDensity.current
     val docked = with(density) { dockedPx.toDp() }
     val imeOpen = WindowInsets.ime.getBottom(density) > 0
-    val lift = if (chrome.contentUnderBars && !imeOpen) chrome.bottom + 12.dp else 0.dp
+    val lift = when {
+        imeOpen -> 12.dp
+        chrome.contentUnderBars -> chrome.bottom + 12.dp
+        else -> 0.dp
+    }
     val topInset = if (chrome.contentUnderBars) chrome.top + 12.dp else 12.dp
     fun launchSave() {
         if (!state.beginSave(mask)) return
@@ -127,16 +131,17 @@ fun TodayScreen(
         }
     }
     CompositionLocalProvider(LocalReducedMotion provides rememberReducedMotion()) {
-        Box(modifier = Modifier.fillMaxSize().testTag(TodayTags.SCREEN)) {
+        Box(modifier = Modifier.fillMaxSize().imePadding().testTag(TodayTags.SCREEN)) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .padding(bottom = docked)
                     .verticalScroll(scroll)
                     .padding(
                         start = KompasSpacing.space4,
                         end = KompasSpacing.space4,
                         top = topInset,
-                        bottom = docked + KompasSpacing.space6,
+                        bottom = KompasSpacing.space6,
                     ),
                 verticalArrangement = Arrangement.spacedBy(KompasSpacing.space3),
             ) {
@@ -179,7 +184,7 @@ fun TodayScreen(
                         selectedTagIds = draft.tagIds,
                         onToggle = { state.update(state.draft.toggleNotes()) },
                         onNote = { state.update(state.draft.withNote(it)) },
-                        onPain = { state.update(state.draft.togglePain(it)) },
+                        onPain = { state.update(state.draft.withPain(it)) },
                         onTag = { state.update(state.draft.toggleTag(it)) },
                         onAddTag = { name ->
                             scope.launch {
@@ -198,7 +203,6 @@ fun TodayScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .onSizeChanged { dockedPx = it.height }
-                    .windowInsetsPadding(WindowInsets.ime)
                     .padding(bottom = lift),
             ) {
                 FiveSecondSnackbarHost(hostState = snackbar)

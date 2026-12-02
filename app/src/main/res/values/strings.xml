@@ -307,6 +307,9 @@
     <string name="notes_title">Notes</string>
     <string name="notes_placeholder">Anything else?</string>
     <string name="notes_pain">Pain 0–10</string>
+    <string name="notes_pain_value">Pain: %1$d/10</string>
+    <string name="notes_clear_pain">Clear pain</string>
+    <string name="notes_pain_unset">Not recorded</string>
     <string name="notes_pain_ends">0 = no pain, 10 = worst imaginable</string>
     <string name="notes_symptoms">Symptoms</string>
     <string name="notes_add_tag">+ Add</string>

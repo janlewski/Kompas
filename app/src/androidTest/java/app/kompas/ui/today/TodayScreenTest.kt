@@ -1,6 +1,7 @@
 package app.kompas.ui.today
 
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -30,8 +33,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.kompas.R
@@ -43,16 +51,16 @@ import app.kompas.ui.material.KompasMaterial
 import app.kompas.ui.nav.LocalShellChrome
 import app.kompas.ui.nav.ShellChrome
 import app.kompas.ui.theme.KompasTheme
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.math.abs
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class TodayScreenTest {
@@ -145,7 +153,12 @@ class TodayScreenTest {
         ).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.a11y_notes_collapsed)).performClick()
         compose.onNodeWithContentDescription(text(R.string.a11y_notes_expanded)).assertIsDisplayed()
-        compose.onNodeWithTag(TodayTags.pain(0)).performScrollTo().performClick()
+        compose.onNodeWithTag(TodayTags.PAIN).performScrollTo()
+        compose.waitForIdle()
+        compose.onNodeWithTag(TodayTags.PAIN).performTouchInput {
+            click(androidx.compose.ui.geometry.Offset(width * 0.05f, centerY))
+        }
+        compose.waitForIdle()
         assertEquals(0, state.draft.pain)
         assertTrue(state.draft.notesOpen)
         compose.onNodeWithTag(TodayTags.tag("custom")).assertExists()
@@ -233,6 +246,61 @@ class TodayScreenTest {
             .assertIsDisplayed()
         assertEquals(2, state.draft.stress)
         assertTrue(!state.draft.stressTouched)
+    }
+
+    @Test
+    fun painSliderKeepsRepeatedValuesAndCanBeCleared() {
+        val state = TodayState(initial = TodayDraft(notesOpen = true))
+        show(state = state, mask = TILE_NOTES)
+        compose.onNodeWithTag(TodayTags.SAVE).assertIsNotEnabled()
+        compose.onNodeWithTag(TodayTags.PAIN).performScrollTo()
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(6f) }
+        assertEquals(6, state.draft.pain)
+        compose.onNodeWithTag(TodayTags.PAIN)
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(6f) }
+        assertEquals(6, state.draft.pain)
+        compose.onNodeWithTag(TodayTags.SAVE).assertIsEnabled()
+        compose.onNodeWithTag(TodayTags.CLEAR_PAIN).performScrollTo().performClick()
+        assertEquals(null, state.draft.pain)
+        compose.onNodeWithTag(TodayTags.SAVE).assertIsNotEnabled()
+    }
+
+    @Test
+    fun notesAndSaveStayAboveKeyboardInSolid() = notesAboveKeyboard(KompasMaterial.Solid)
+
+    @Test
+    fun notesAndSaveStayAboveKeyboardInGlass() = notesAboveKeyboard(KompasMaterial.Glass)
+
+    private fun notesAboveKeyboard(material: KompasMaterial) {
+        compose.activity.runOnUiThread {
+            compose.activity.enableEdgeToEdge()
+            compose.activity.window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
+        val saved = mutableListOf<TodayDraft>()
+        show(
+            material = material,
+            state = TodayState(initial = TodayDraft(notesOpen = true)),
+            onSave = {
+                saved += it
+                SaveFeedback.Saved
+            },
+        )
+        compose.onNodeWithTag(TodayTags.NOTE_INPUT).performScrollTo().performClick()
+        compose.onNodeWithTag(TodayTags.NOTE_INPUT).performTextInput("A note with the keyboard open")
+        compose.waitUntil(5_000) {
+            ViewCompat.getRootWindowInsets(compose.activity.window.decorView)
+                ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        }
+        compose.waitForIdle()
+        val input = compose.onNodeWithTag(TodayTags.NOTE_INPUT).fetchSemanticsNode().boundsInRoot
+        val save = compose.onNodeWithTag(TodayTags.SAVE).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val screen = compose.onNodeWithTag(TodayTags.SCREEN).fetchSemanticsNode().boundsInRoot
+        assertTrue("Notes bottom ${input.bottom} must stay above Save ${save.top}", input.bottom <= save.top)
+        val gap = with(compose.density) { 12.dp.toPx() }
+        assertTrue("Save needs a gap above the keyboard", save.bottom <= screen.bottom - gap + 1f)
+        compose.onNodeWithTag(TodayTags.SAVE).performClick()
+        compose.waitForIdle()
+        assertEquals("A note with the keyboard open", saved.single().note)
     }
 
     @Test
@@ -327,7 +395,7 @@ class TodayScreenTest {
                 KompasTheme(theme = ThemePref.LIGHT, material = chosen.value) {
                     onPrimary(MaterialTheme.colorScheme.primary.toArgb())
                     CompositionLocalProvider(
-                        LocalShellChrome provides ShellChrome(0.dp, 0.dp, contentUnderBars = false),
+                        LocalShellChrome provides ShellChrome(0.dp, 0.dp, contentUnderBars = chosen.value == KompasMaterial.Glass),
                     ) {
                         val frame = if (width == null) Modifier.fillMaxWidth() else Modifier.width(width)
                         Box(frame.fillMaxHeight()) {

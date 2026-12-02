@@ -16,6 +16,10 @@ object TodayTags {
     const val ADD_TAG_DONE = "today-add-tag-done"
     const val SNACKBAR = "today-snackbar"
 
+    const val NOTE_INPUT = "today-note-input"
+    const val PAIN = "today-pain"
+    const val CLEAR_PAIN = "today-clear-pain"
+
     fun rating(row: String, position: Int): String = "today-rating-$row-$position"
 
     fun echo(row: String): String = "today-echo-$row"
@@ -25,8 +29,6 @@ object TodayTags {
     fun hour(hour: Int): String = "today-hour-$hour"
 
     fun minute(minute: Int): String = "today-minute-$minute"
-
-    fun pain(value: Int): String = "today-pain-$value"
 
     fun tag(id: String): String = "today-tag-$id"
 }

@@ -223,13 +223,14 @@ Rating choices, sleep chips, "Same as yesterday", Yes / Not now, time chips, Sav
 ### 3.5 Notes expander
 - Collapsed: one 60 dp row with the title `notes_title`, the hint `notes_hint` and a chevron. Tapping anywhere on the row toggles it. TalkBack reads "Notes, collapsed/expanded".
 - Expanded content, in order:
-  1. Multi-line text field (3 lines visible, `medium` corners, `outline` border), placeholder `notes_placeholder`. Character counter appears from 1800/2000.
-  2. `notes_pain` label, then 11 chips `0`…`10` (min 44 dp wide, 48 dp tall, wrap), tap-to-clear. Scale ends below: `notes_pain_ends`.
+  1. Multi-line text field (3–6 lines visible, scrolls with the cursor, `medium` corners, `outline` border), placeholder `notes_placeholder`. Character counter appears from 1800/2000.
+  2. `notes_pain` label with the selected value, then a discrete slider from 0 to 10 (9 intermediate steps). Pain is unset until interaction; a Clear pain action removes it. Repeated slider values stay selected. Scale ends below: `notes_pain_ends`.
   3. `notes_symptoms` label, then multi-select tag chips plus `notes_add_tag`.
 - Animate the expand with `animateContentSize` over 200 ms. Snap when reduced motion is on.
 
 ### 3.6 Save and the Undo snackbar
 - Save is a full-width filled button, 56 dp, pill-shaped, positioned per §1.6. It **never moves** and is not part of the scroll content.
+- When the keyboard opens, the form viewport resizes and the focused note is brought into view. Save remains above the keyboard with at least 12 dp of spacing.
 - **Disabled** until at least one value exists (any sleep, rating, note text, pain or tag). Disabled look: `surfaceContainerHighest` fill with an `outline` label. Semantics: disabled, with the hint `save_disabled_hint` ("Pick something first").
 - On tap: save, clear the form, collapse Notes, and update "Last check-in" to "just now".
 - Then show a **snackbar** for 5 s, 12 dp above Save: `inverseSurface`, `extraSmall` corners, text `saved_snackbar`, and the action `action_undo` in `inversePrimary`. Undo deletes the just-saved row and restores the form exactly. Use `SnackbarDuration` with a custom 5 s timeout, and keep it on screen while TalkBack focus is inside it.
@@ -580,6 +581,9 @@ Rules:
 | `notes_hint` | Optional: text, pain, symptoms | Opcjonalnie: tekst, ból, objawy |
 | `notes_placeholder` | Anything else? | Coś jeszcze? |
 | `notes_pain` | Pain 0–10 | Ból 0–10 |
+| `notes_pain_value` | Pain: %1$d/10 | Ból: %1$d/10 |
+| `notes_clear_pain` | Clear pain | Wyczyść ból |
+| `notes_pain_unset` | Not recorded | Nie zapisano |
 | `notes_pain_ends` | 0 = no pain, 10 = worst imaginable | 0 = brak bólu, 10 = najgorszy możliwy |
 | `notes_symptoms` | Symptoms | Objawy |
 | `notes_add_tag` | + Add | + Dodaj |

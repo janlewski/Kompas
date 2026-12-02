@@ -133,8 +133,9 @@ class TodayDraftTest {
         val accepted = TodayDraft().withNote(full)
         assertEquals(full, accepted.note)
         assertEquals(full, accepted.withNote(full + "b").note)
-        assertEquals(3, TodayDraft().togglePain(3).pain)
-        assertNull(TodayDraft(pain = 3).togglePain(3).pain)
+        assertEquals(3, TodayDraft().withPain(3).pain)
+        assertEquals(3, TodayDraft(pain = 3).withPain(3).pain)
+        assertNull(TodayDraft(pain = 3).withPain(null).pain)
         assertEquals(listOf("a"), TodayDraft().toggleTag("a").tagIds)
         assertTrue(TodayDraft(tagIds = listOf("a")).toggleTag("a").tagIds.isEmpty())
     }

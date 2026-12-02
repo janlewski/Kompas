@@ -311,6 +311,9 @@
     <string name="notes_title">Notatki</string>
     <string name="notes_placeholder">Coś jeszcze?</string>
     <string name="notes_pain">Ból 0–10</string>
+    <string name="notes_pain_value">Ból: %1$d/10</string>
+    <string name="notes_clear_pain">Wyczyść ból</string>
+    <string name="notes_pain_unset">Nie zapisano</string>
     <string name="notes_pain_ends">0 = brak bólu, 10 = najgorszy możliwy</string>
     <string name="notes_symptoms">Objawy</string>
     <string name="notes_add_tag">+ Dodaj</string>

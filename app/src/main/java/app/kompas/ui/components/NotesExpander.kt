@@ -9,9 +9,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
@@ -19,21 +23,28 @@ import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -45,6 +56,7 @@ import app.kompas.ui.theme.LocalReducedMotion
 import app.kompas.ui.today.TodaySheet
 import app.kompas.ui.today.TodayTags
 import app.kompas.ui.today.displayLabel
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -56,7 +68,7 @@ fun NotesExpander(
     selectedTagIds: List<String>,
     onToggle: () -> Unit,
     onNote: (String) -> Unit,
-    onPain: (Int) -> Unit,
+    onPain: (Int?) -> Unit,
     onTag: (String) -> Unit,
     onAddTag: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -126,10 +138,16 @@ private fun ExpandedNotes(
     tags: List<SymptomTag>,
     selectedTagIds: List<String>,
     onNote: (String) -> Unit,
-    onPain: (Int) -> Unit,
+    onPain: (Int?) -> Unit,
     onTag: (String) -> Unit,
     onAdd: () -> Unit,
 ) {
+    val bringIntoView = remember { BringIntoViewRequester() }
+    var noteFocused by remember { mutableStateOf(false) }
+    val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(noteFocused, imeBottom) {
+        if (noteFocused) bringIntoView.bringIntoView()
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -139,9 +157,14 @@ private fun ExpandedNotes(
         OutlinedTextField(
             value = note,
             onValueChange = { if (it.length <= CheckInRules.NOTE_LIMIT) onNote(it) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .bringIntoViewRequester(bringIntoView)
+                .onFocusChanged { noteFocused = it.isFocused }
+                .testTag(TodayTags.NOTE_INPUT),
             placeholder = { Text(stringResource(R.string.notes_placeholder)) },
             minLines = 3,
+            maxLines = 6,
             shape = MaterialTheme.shapes.medium,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
@@ -155,20 +178,50 @@ private fun ExpandedNotes(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Text(text = stringResource(R.string.notes_pain), style = MaterialTheme.typography.labelLarge)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(KompasSpacing.choiceGap),
-            verticalArrangement = Arrangement.spacedBy(KompasSpacing.choiceGap),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            (0..10).forEach { value ->
-                SolidChoice(
-                    text = value.toString(),
-                    selected = pain == value,
-                    onClick = { onPain(value) },
-                    modifier = Modifier.testTag(TodayTags.pain(value)),
-                )
+            Text(
+                text = if (pain == null) {
+                    stringResource(R.string.notes_pain)
+                } else {
+                    stringResource(R.string.notes_pain_value, pain)
+                },
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            if (pain != null) {
+                TextButton(
+                    onClick = { onPain(null) },
+                    modifier = Modifier.testTag(TodayTags.CLEAR_PAIN),
+                ) {
+                    Text(stringResource(R.string.notes_clear_pain))
+                }
             }
         }
+        val painLabel = stringResource(R.string.notes_pain)
+        val unsetPain = stringResource(R.string.notes_pain_unset)
+        var sliderValue by remember(pain) { mutableFloatStateOf((pain ?: 0).toFloat()) }
+        Slider(
+            value = sliderValue,
+            onValueChange = {
+                sliderValue = it
+                onPain(it.roundToInt().coerceIn(0, 10))
+            },
+            // A tap on the initial thumb also records an explicit zero.
+            onValueChangeFinished = { onPain(sliderValue.roundToInt().coerceIn(0, 10)) },
+            valueRange = 0f..10f,
+            steps = 9,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(TodayTags.PAIN)
+                .semantics {
+                    contentDescription = painLabel
+                    if (pain == null) stateDescription = unsetPain
+                },
+        )
         Text(
             text = stringResource(R.string.notes_pain_ends),
             style = MaterialTheme.typography.bodySmall,
