@@ -171,12 +171,22 @@ fun SetupScreen(container: AppContainer, permissionRequest: (((Boolean) -> Unit)
             modifier = Modifier.fillMaxWidth().then(if (glass) Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp).clip(CircleShape) else Modifier),
         ) {
             Column((if (glass) Modifier else Modifier.navigationBarsPadding()).padding(horizontal = 20.dp, vertical = 12.dp)) {
-                Text(if (page == 0) stringResource(R.string.setup_next_means) else "", Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
+                if (page == 0) {
+                    Text(stringResource(R.string.setup_next_means), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
+                }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     IconButton(onClick = { if (page > 0) move(page - 1) }, enabled = page > 0, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
                     }
-                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.weight(1f).height(4.dp))
+                    Box(
+                        modifier = Modifier.weight(1f).height(56.dp).testTag("setup_progress_area"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier.fillMaxWidth().height(4.dp),
+                        )
+                    }
                     FilledIconButton(onClick = {
                         if (guard && !finishing) {
                             guard = false

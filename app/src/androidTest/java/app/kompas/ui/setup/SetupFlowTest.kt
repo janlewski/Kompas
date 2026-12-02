@@ -23,6 +23,7 @@ import app.kompas.ui.KompasApp
 import app.kompas.ui.material.KompasMaterial
 import app.kompas.ui.theme.KompasTheme
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -69,16 +70,28 @@ class SetupFlowTest {
 
     private fun largeTextAndHelp(material: KompasMaterial) {
         show(material, fontScale = 2f)
+        assertProgressAligned()
+        val firstButtonY = compose.onNodeWithTag("setup_forward").fetchSemanticsNode().boundsInRoot.center.y
         compose.onNodeWithText(text(R.string.welcome_help_numbers)).performScrollTo().performClick()
         compose.onNodeWithText(text(R.string.help_112)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.action_back)).performClick()
         compose.mainClock.advanceTimeBy(800)
         compose.onNodeWithTag("setup_forward").performClick()
         compose.mainClock.advanceTimeBy(800)
+        assertProgressAligned()
+        assertEquals(firstButtonY, compose.onNodeWithTag("setup_forward").fetchSemanticsNode().boundsInRoot.center.y, 1f)
         compose.onNodeWithText(text(R.string.tile_notes)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("setup_forward").performClick()
         compose.mainClock.advanceTimeBy(800)
+        assertProgressAligned()
+        assertEquals(firstButtonY, compose.onNodeWithTag("setup_forward").fetchSemanticsNode().boundsInRoot.center.y, 1f)
         compose.onNodeWithText(text(R.string.setup_reminder_question)).assertIsDisplayed()
+    }
+
+    private fun assertProgressAligned() {
+        val progress = compose.onNodeWithTag("setup_progress_area").fetchSemanticsNode().boundsInRoot
+        val button = compose.onNodeWithTag("setup_forward").fetchSemanticsNode().boundsInRoot
+        assertEquals(button.center.y, progress.center.y, 1f)
     }
 
     @Test fun denialShowsTodaySnackbar() {
