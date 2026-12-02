@@ -52,29 +52,31 @@ class DoseConfirmActivity : ComponentActivity() {
                     Text(stringResource(R.string.confirm_body))
                     Button(onClick = {
                         scope.launch {
-                            if (container.ensureOpen() !is AppResult.Ok) return@launch
-                            val status = if (action == NotificationFactory.ACTION_TAKEN) {
-                                DoseStatus.TAKEN
-                            } else {
-                                DoseStatus.SKIPPED
+                            container.withRestoreGuard {
+                                if (container.ensureOpenUnlocked() !is AppResult.Ok) return@withRestoreGuard
+                                val status = if (action == NotificationFactory.ACTION_TAKEN) {
+                                    DoseStatus.TAKEN
+                                } else {
+                                    DoseStatus.SKIPPED
+                                }
+                                container.recordDose.record(
+                                    actionId = actionId,
+                                    medicationId = medicationId,
+                                    occurrenceId = occurrenceId,
+                                    status = status,
+                                    actualAtUtc = container.clock.instant(),
+                                    zoneId = container.zones.zoneId(),
+                                    actualDoseAmount = null,
+                                    actualDoseUnit = null,
+                                    snoozeUntilUtc = null,
+                                    source = DoseSource.NOTIFICATION,
+                                    supersedesEventId = null,
+                                )
+                                if (!refId.isNullOrBlank()) {
+                                    container.notifications.cancel(AlarmItem(kind, refId, silent = false))
+                                }
+                                finish()
                             }
-                            container.recordDose.record(
-                                actionId = actionId,
-                                medicationId = medicationId,
-                                occurrenceId = occurrenceId,
-                                status = status,
-                                actualAtUtc = container.clock.instant(),
-                                zoneId = container.zones.zoneId(),
-                                actualDoseAmount = null,
-                                actualDoseUnit = null,
-                                snoozeUntilUtc = null,
-                                source = DoseSource.NOTIFICATION,
-                                supersedesEventId = null,
-                            )
-                            if (!refId.isNullOrBlank()) {
-                                container.notifications.cancel(AlarmItem(kind, refId, silent = false))
-                            }
-                            finish()
                         }
                     }) {
                         Text(stringResource(R.string.confirm_dose))

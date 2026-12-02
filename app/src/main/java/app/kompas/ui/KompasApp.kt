@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -24,6 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +45,7 @@ import app.kompas.AppContainer
 import app.kompas.BuildConfig
 import app.kompas.R
 import app.kompas.core.result.AppResult
+import app.kompas.core.result.AppError
 import app.kompas.core.result.BackupProblem
 import app.kompas.domain.analytics.Baseline
 import app.kompas.domain.analytics.DayAggregator
@@ -91,6 +94,7 @@ import java.util.UUID
 @Composable
 fun KompasApp(container: AppContainer, setupPermissionRequest: (((Boolean) -> Unit) -> Unit)? = null) {
     val db by container.dbState.collectAsStateWithLifecycle()
+    val restoreGeneration by container.restoreGeneration.collectAsStateWithLifecycle()
     val onboarded by container.prefs.setupCompleted.collectAsStateWithLifecycle(initialValue = null)
     LaunchedEffect(container) { container.prefs.migrateSetup() }
     when (val state = db) {
@@ -104,12 +108,19 @@ fun KompasApp(container: AppContainer, setupPermissionRequest: (((Boolean) -> Un
                 onRetry = { container.retryOpen() },
                 onStartOver = { scope.launch { container.deleteAll() } },
                 onOpenFix = { intent -> context.startActivity(intent) },
+                restoreContent = {
+                    if (state.error is AppError.KeyLost) {
+                        val notice by container.restoreNotice.collectAsStateWithLifecycle()
+                        notice?.let { Text(stringResource(it)) }
+                        RestoreControls(container, backupService(container, context))
+                    }
+                },
             )
         }
         is AppResult.Ok -> when (onboarded) {
             null -> Text(stringResource(R.string.loading), modifier = Modifier.padding(24.dp))
             false -> SetupScreen(container, setupPermissionRequest)
-            true -> Shell(container)
+            true -> key(restoreGeneration) { Shell(container) }
         }
     }
 }
@@ -144,14 +155,34 @@ private fun Shell(container: AppContainer) {
     }
     val setupDenied by container.prefs.setupDenied.collectAsStateWithLifecycle(initialValue = false)
     val tourOffered by container.prefs.tourOffered.collectAsStateWithLifecycle(initialValue = null)
+    val restoreNotice by container.restoreNotice.collectAsStateWithLifecycle()
+    var restorePaused by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(container) { restorePaused = container.settings.get().remindersPausedAfterRestore }
     AppNavHost(
         tourOffered = tourOffered,
         onTourOffered = { container.prefs.setTourOffered() },
         setupDenied = setupDenied,
+        restoreNotice = restoreNotice,
+        onRestoreNoticeShown = { container.restoreNotice.value = null },
         onSetupDeniedShown = { container.prefs.clearSetupDenied() },
         dateLine = dateLine,
         checkInLine = checkInText,
-        today = { TodayRoute(container) },
+        today = {
+            Column(Modifier.fillMaxSize()) {
+                if (restorePaused) {
+                    Text(stringResource(R.string.restore_banner), modifier = Modifier.padding(horizontal = 16.dp))
+                    TextButton(onClick = {
+                        scope.launch {
+                            container.settings.setRemindersPaused(false)
+                            container.scheduler.reconcile("restore-review")
+                            restorePaused = false
+                        }
+                    }) { Text(stringResource(R.string.reenable_reminders)) }
+                }
+                Box(Modifier.weight(1f)) { TodayRoute(container) }
+            }
+        },
         history = { HistoryScreen(container) },
         trends = { TrendsScreen(container) },
         meds = { MedsScreen(container) },
@@ -408,12 +439,6 @@ private fun BackupScreen(container: AppContainer) {
     val short = stringResource(R.string.passphrase_short)
     val mismatch = stringResource(R.string.passphrase_mismatch)
     val done = stringResource(R.string.backup_done)
-    val wrong = stringResource(R.string.backup_wrong)
-    val truncated = stringResource(R.string.backup_truncated)
-    val newer = stringResource(R.string.backup_newer)
-    val notBackup = stringResource(R.string.backup_not)
-    val storage = stringResource(R.string.backup_storage)
-    val limit = stringResource(R.string.backup_limit)
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -427,7 +452,7 @@ private fun BackupScreen(container: AppContainer) {
             message = done.format(plain.size)
         }
     }
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.passphrase_warning))
         OutlinedTextField(pass, { pass = it }, label = { Text(stringResource(R.string.passphrase)) }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(again, { again = it }, label = { Text(stringResource(R.string.passphrase_again)) }, modifier = Modifier.fillMaxWidth())
@@ -439,16 +464,8 @@ private fun BackupScreen(container: AppContainer) {
                 else -> create.launch("feelings-backup-${LocalDate.now()}.ftbk")
             }
         }) { Text(stringResource(R.string.backup_export)) }
-        Text(stringResource(R.string.import_replace_hint))
         message?.let { Text(it) }
-        Text(wrong); Text(truncated); Text(newer); Text(notBackup); Text(storage); Text(limit)
-        Text(stringResource(R.string.restore_banner))
-        Button(onClick = {
-            scope.launch {
-                container.settings.setRemindersPaused(false)
-                container.scheduler.reconcile("restore-review")
-            }
-        }) { Text(stringResource(R.string.reenable_reminders)) }
+        RestoreControls(container, backupService(container, context))
     }
 }
 

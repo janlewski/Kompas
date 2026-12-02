@@ -184,6 +184,10 @@ class CoreRulesTest {
         flipped[4] = 9
         val newer = BackupCodec.read(cipher, "correct horse".toCharArray(), flipped)
         assertTrue(newer is ReadBackup.Failed)
+        val excessiveMemory = file.clone()
+        java.nio.ByteBuffer.wrap(excessiveMemory).putInt(12, 256 * 1024 + 1)
+        val rejected = BackupFormat.parseHeader(excessiveMemory)
+        assertTrue(rejected is app.kompas.export.HeaderParse.Rejected && rejected.problem == app.kompas.core.result.BackupProblem.OVER_LIMIT)
     }
 
     @Test
@@ -242,7 +246,7 @@ private class FakeCipher : ExportCipher {
         val ad = additionalDataFor(header)
         val encrypted = chunks.mapIndexed { index, plain ->
             val tag = if (index == chunks.lastIndex) 1 else 0
-            CipherChunk(byteArrayOf(tag.toByte(), ad.size.toByte()) + plain.map { (it.toInt() xor key[0].toInt()).toByte() }.toByteArray())
+            CipherChunk(byteArrayOf(tag.toByte(), ad.size.toByte()) + ByteArray(15) + plain.map { (it.toInt() xor key[0].toInt()).toByte() }.toByteArray())
         }
         return EncryptedPayload(header, encrypted)
     }
@@ -252,9 +256,9 @@ private class FakeCipher : ExportCipher {
         val out = java.io.ByteArrayOutputStream()
         payload.chunks.forEach { chunk ->
             if (sawFinal) return DecryptOutcome.Trailing
-            if (chunk.ciphertext.size < 2) return DecryptOutcome.AuthFailed
+            if (chunk.ciphertext.size < 17) return DecryptOutcome.AuthFailed
             if (chunk.ciphertext[0].toInt() == 1) sawFinal = true
-            chunk.ciphertext.drop(2).forEach { out.write(it.toInt() xor key[0].toInt()) }
+            chunk.ciphertext.drop(17).forEach { out.write(it.toInt() xor key[0].toInt()) }
         }
         return if (sawFinal) DecryptOutcome.Ok(out.toByteArray()) else DecryptOutcome.MissingFinal
     }

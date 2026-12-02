@@ -39,6 +39,7 @@ fun DatabaseProblemScreen(
     onRetry: () -> Unit,
     onStartOver: () -> Unit,
     onOpenFix: (Intent) -> Unit,
+    restoreContent: @Composable () -> Unit = {},
 ) {
     val word = stringResource(R.string.delete_word)
     var armed by remember { mutableStateOf(false) }
@@ -81,6 +82,7 @@ fun DatabaseProblemScreen(
                     onOpenFix = onOpenFix,
                 )
         }
+        if (error is AppError.KeyLost) restoreContent()
     }
     if (showSheet) {
         ModalBottomSheet(onDismissRequest = { showSheet = false }) {

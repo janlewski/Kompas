@@ -45,4 +45,22 @@ class DatabaseHolder(
         database = null
         failure = null
     }
+
+    /** Prevents a cold entry point from reopening the old database during replacement. */
+    suspend fun replace(block: suspend (AppDatabase?) -> Unit): AppResult<AppDatabase> = mutex.withLock {
+        val current = database
+        if (current == null && failure != AppError.KeyLost) {
+            return AppResult.Err(failure ?: AppError.DbOpenFailed(DbOpenCause.OTHER))
+        }
+        try {
+            block(current)
+        } finally {
+            current?.close()
+            database = null
+        }
+        when (val opened = opener()) {
+            is AppResult.Ok -> { database = opened.value; failure = null; opened }
+            is AppResult.Err -> { failure = opened.error; opened }
+        }
+    }
 }

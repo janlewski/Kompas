@@ -24,7 +24,7 @@ class ActionReceiver : BroadcastReceiver() {
         val app = context.applicationContext as App
         app.container.appScope.launch {
             try {
-                handle(app, intent)
+                app.container.withRestoreGuard { handle(app, intent) }
             } finally {
                 pending?.finish()
             }
@@ -33,7 +33,7 @@ class ActionReceiver : BroadcastReceiver() {
 
     private suspend fun handle(app: App, intent: Intent) {
         val container = app.container
-        if (container.ensureOpen() !is AppResult.Ok) return
+        if (container.ensureOpenUnlocked() !is AppResult.Ok) return
         val action = intent.getStringExtra(NotificationFactory.EXTRA_ACTION) ?: return
         val actionId = intent.getStringExtra(NotificationFactory.EXTRA_ACTION_ID) ?: return
         when (action) {
