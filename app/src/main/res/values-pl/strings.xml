@@ -62,6 +62,7 @@
     <string name="sleep_warning">Czy to się zgadza?</string>
     <string name="duration_hm">%1$d h %2$d min</string>
     <string name="rating_semantics">%1$s, %2$s, %3$d z 5</string>
+    <string name="rating_choice_semantics">%1$s, %2$d z 5</string>
     <string name="stress_1">Brak</string>
     <string name="stress_2">Mały</string>
     <string name="stress_3">Średni</string>

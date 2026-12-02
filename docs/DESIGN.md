@@ -4,7 +4,7 @@
 > Derived from the approved Page "Kompas UI mockups" (Grok Bot Page `25e9349d-0ede-4d71-ad2f-ab47c49cf1c7`).
 > Product name: **Kompas**. Platform: Android, Jetpack Compose, Material 3. Languages: EN (resource fallback) and PL.
 > **Polish strings in §10 are a DRAFT and need a native-speaker review before release.**
-> **Implementation status (2026-11-26):** the first code drop (repo `janlewski/Kompas` @ `bc91a14`) predates this file. It uses stock M3 colours with wallpaper colour **on**, a teal launcher background (`#1F4E46`), no materials, the legacy onboarding and no tour. Its 252 string keys match only 28 of the §10 keys. Bring screens in line task by task (IMPLEMENTATION §14: 3, 8–12, 25, 26), and rename keys to §10 as each screen is rebuilt, unless Jan decides otherwise (IMPLEMENTATION §16.2 item 4). The launcher icon background should move to the Kompas indigo family in Task 3. See `REVIEW.md` I9.
+> **Implementation status (2026-12-01):** Task 3 landed the §1 tokens. Wallpaper colour is off unless `KompasTheme(dynamicColor = true)`, and the launcher background is `#4C56C3`. Materials, the shell, Today, setup and the tour are still later tasks (IMPLEMENTATION §14: 8–12, 25, 26). String keys are still the v1 set, renamed to §10 as each screen is rebuilt (IMPLEMENTATION §16.2 item 4), except `rating_choice_semantics` which Task 3 added for the rating choice. See `REVIEW.md` I9.
 
 ## 0. Ground rules
 
@@ -21,7 +21,7 @@
 
 ### 1.1 Colour (Kompas Indigo)
 
-Generate the full Material 3 scheme from seed **`#4C56C3`** (Material Theme Builder, "Tonal Spot" or "Content"), then **override** these roles with the exact values below. The mockups were drawn with these values.
+Generate the full Material 3 scheme from seed **`#4C56C3`** (Material Theme Builder, "Tonal Spot" or "Content"), then **override** these roles with the exact values below. The mockups were drawn with these values. Task 3 used Tonal Spot, material-color-utilities 0.4.0, spec year 2021, contrast level 0. `surfaceTint` follows the overridden primary.
 
 | Role (M3) | Token name in code | Light | Dark | Used for |
 |---|---|---|---|---|
@@ -54,9 +54,11 @@ Kompas-specific tokens (not M3 roles), held in a `KompasColors` CompositionLocal
 
 The ambient wash is decoration. It carries no information and is not drawn in solid. Without it, the frost has nothing to show.
 
-**High contrast.** When the system high-contrast setting is on (§2.4), map `onSurfaceVariant → onSurface` and `outlineVariant → outline`, and force solid.
+**High contrast.** When the system high-contrast setting is on (§2.4), map `onSurfaceVariant → onSurface` and `outlineVariant → outline`, and force solid. Task 3 exposes the mapping as `KompasTheme(highContrast = true)`. Reading the system setting is Task 9.
 
-**Contrast check.** White on `#4C56C3` is about 6.1:1, which passes 4.5:1 for body text. Verify every pair with a contrast checker in Task 3. Text must reach ≥ 4.5:1, and UI components and focus rings ≥ 3:1.
+**Contrast check.** White on `#4C56C3` is 6.13:1. Task 3 measured these pairs with WCAG relative luminance; each is ≥ 4.5:1 in both themes: `onPrimary`/`primary`, `onPrimaryContainer`/`primaryContainer`, `onSurface` on `surface`, `surfaceContainerLow`, `surfaceContainer` and `surfaceContainerHighest`, `onSurfaceVariant` on those same four surfaces, `inverseOnSurface`/`inverseSurface`, `inversePrimary`/`inverseSurface` (Undo), `primary` used as text on `surface`, `surfaceContainer` and `surfaceContainerLow`, `error`/`surface`, and `onError`/`error`.
+
+`outline` on `surface` is 4.26:1 in light and 5.82:1 in dark. That passes 3:1 for the text-field border. The disabled Save label uses `outline` and is inactive text, so the 4.5:1 rule does not apply to it. `outlineVariant` on `surface` is 1.62:1 in light and 1.98:1 in dark. It is the divider and the progress track. The progress information is the `primary` fill, which is ≥ 4.5:1 on `surface`. Selected `primary` against unselected `surfaceContainerHighest` is 4.79:1 in light and 7.98:1 in dark. UI components and focus rings still need ≥ 3:1.
 
 **Wallpaper colours (dynamic colour).** Off by default. When on (API 31+), use `dynamicLightColorScheme` / `dynamicDarkColorScheme` for all roles **except** that a selected choice must still be clearly distinct from an unselected one. If the dynamic primary falls in a red (hue 345°–15°) or green (hue 90°–150°) range, show a one-line note under the switch: "Your wallpaper gives a red or green accent. Kompas never uses colour to judge how you feel." Do not block it.
 

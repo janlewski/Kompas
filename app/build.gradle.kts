@@ -120,6 +120,7 @@ dependencies {
     // resolves 1.7.3, and MigrationTestHelper then crashes while reading 1.json.
     androidTestImplementation(libs.kotlinx.serialization.json)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 

@@ -2,10 +2,11 @@
 
 > Source of truth for building the MVP. It comes from the plan "Feelings tracker — Android implementation plan" (Grok Bot Page `ba1676c9-615a-466e-8682-88765535cbfe`).
 > Spec language: English. App UI strings: **Polish + English** (EN is the resource fallback, PL is used on Polish devices).
-> Status (2026-12-01): code exists in https://github.com/janlewski/Kompas. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. **Next agent: do Task 3 only** (design system, §14). Then 8 → 9 → 10 → 11 → 12. Do not redo the fix-up tasks. See the **Status** block below and `REVIEW.md`.
+> Status (2026-12-01): code exists in https://github.com/janlewski/Kompas. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Task 3 (design system) is in. **Next agent: do Task 8 only** (app shell, §14). Then 9 → 10 → 11 → 12. Do not redo the fix-up tasks or Task 3. See the **Status** block below and `REVIEW.md`.
 > **UI source of truth: `DESIGN.md`** (tokens, materials, components, screens, motion, accessibility, and the PL/EN string table with resource keys). This file owns data, privacy, notifications, crypto, analytics and the task order.
 
 ### Changelog
+- **2026-12-01:** Task 3. Kompas indigo theme from seed `#4C56C3` (Tonal Spot, spec 2021) with the DESIGN §1.1 overrides, plus type, spacing, shapes and `KompasColors`. High contrast is a theme flag. Wallpaper colours work on API 31+ and stay off unless the caller turns them on. The launcher background is `#4C56C3`.
 - **2026-12-01:** Task 18a. Dose notifications keep Taken, Skipped, and Snooze when the name is hidden. Reminders and the medication add flow show the notification rationale before asking for permission. The confirm screen uses the saved theme and cancels the notification after a dose is recorded.
 - **2026-12-01:** Task 17a. Alarm and action entry points wait until the database is open. `reconcile` and `onFired` share one lock, and request codes are allocated inside it. A deferred check-in keeps the reminder's own date. Quiet hours after midnight belong to the day the window started. Maintenance drops finished alarm rows older than 14 days.
 - **2026-11-30:** Task 6a. Parent writes use `@Upsert` (alarms use update-or-insert with ABORT) so an edit no longer deletes child rows. DAO tests run on plain Room. `MigrationTestHelper` loads schema v1. kotlinx-serialization is aligned to 1.8.1 because that is what Room 2.8.5 uses to read the schema.
@@ -975,7 +976,7 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 |---|---|---|---|
 | 1 | Project skeleton | ✅ | confirm `assembleDebug test lint` is green in CI |
 | 2 | Guardrails | ✅ | one-off proof that adding INTERNET fails CI |
-| 3 | Design system | ⬜ | everything (Theme.kt is stock M3, and dynamic colour is on by default) |
+| 3 | Design system | ✅ | — |
 | 4 | Time and ID core | ✅ | — |
 | 5 | SPIKE SQLCipher | 🟡 | low-end open time still unmeasured; 16 KB check and the open tests are recorded |
 | 5a | **Fix-up: DB open and key safety** | 🟡 | low-end open time only |
@@ -1006,12 +1007,12 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 27 | Quick-rate (optional) | 🟡 | settings control |
 | 28 | Hardening | 🟡 | Scanner, PL review, SQLCipher log target, test matrix, design QA |
 
-**Totals:** 6 done, 19 partial, 3 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done).
+**Totals:** 7 done, 19 partial, 2 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done).
 
-**Next agent:** read this status block, then do **Task 3** only. The design files to add are listed on that task. `docs/DESIGN.md` is the UI source of truth. Leave the encrypted database, scheduler, and notification behaviour alone unless a task checkbox names them. Still open outside the task order: measure SQLCipher open time on a low-end phone and write the number in `docs/spikes/sqlcipher.md`. Checks: `./gradlew :app:testDebugUnitTest :app:lintDebug`. Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
+**Next agent:** read this status block, then do **Task 8** only. `docs/DESIGN.md` is the UI source of truth. Leave the encrypted database, scheduler, and notification behaviour alone unless a task checkbox names them. Still open outside the task order: measure SQLCipher open time on a low-end phone and write the number in `docs/spikes/sqlcipher.md`. Checks: `./gradlew :app:testDebugUnitTest :app:lintDebug`. Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
 
 **Next steps (in this order):**
-1. **Task 3**, then **8 → 9 → 10 → 11 → 12**. Task 11 takes over the notification-permission request from 18a.
+1. **Task 8**, then **9 → 10 → 11 → 12**. Task 11 takes over the notification-permission request from 18a.
 2. Then finish **21** (restore UI and a crash-safe swap), **20** (I6), **13, 15, 22, 25, 26**, and the spikes' write-ups (5, 19).
 
 ### Task 1: Project skeleton — ✅ done (build not verified by review)
@@ -1031,15 +1032,15 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 - [ ] The CI script fails if the release APK's permissions differ from the allow-list. Verify by temporarily adding INTERNET and confirming CI fails.
 - [x] The build fails if Firebase, Crashlytics, Sentry or GMS ads artifacts enter the dependency graph (a Gradle check task).
 
-### Task 3: Design system: Kompas theme and tokens — ⬜ not started
+### Task 3: Design system: Kompas theme and tokens — ✅ done
 **Goal:** the visual foundation from DESIGN.md §1, before any screen is built.
 **Files:** `ui/theme/Color.kt`, `ui/theme/Type.kt`, `ui/theme/Shape.kt`, `ui/theme/Spacing.kt`, `ui/theme/KompasTheme.kt`, `ui/theme/KompasColors.kt`, `ui/components/` (Pill, RatingChoice, FilledPill, TonalPill, TextPill), tests
-- [ ] Light and dark `ColorScheme` built from seed `#4C56C3` with the exact overrides in DESIGN §1.1, plus `KompasColors` (glassFill, glassRim, ambientA/B).
-- [ ] Typography roles, spacing and shape tokens exactly as in DESIGN §1.2–§1.4. System font only.
-- [ ] High-contrast mapping (`onSurfaceVariant → onSurface`, `outlineVariant → outline`) is available as a theme flag.
-- [ ] Wallpaper colours (dynamic colour) are supported on API 31+ but **off by default**.
-- [ ] A unit test asserts the contrast ratios of the text/background pairs in DESIGN §1.1 (≥ 4.5:1) in both themes.
-- [ ] Compose previews for every base component in light and dark, at 100% and 200% font.
+- [x] Light and dark `ColorScheme` built from seed `#4C56C3` with the exact overrides in DESIGN §1.1, plus `KompasColors` (glassFill, glassRim, ambientA/B).
+- [x] Typography roles, spacing and shape tokens exactly as in DESIGN §1.2–§1.4. System font only.
+- [x] High-contrast mapping (`onSurfaceVariant → onSurface`, `outlineVariant → outline`) is available as a theme flag.
+- [x] Wallpaper colours (dynamic colour) are supported on API 31+ but **off by default**.
+- [x] A unit test asserts the contrast ratios of the text/background pairs in DESIGN §1.1 (≥ 4.5:1) in both themes.
+- [x] Compose previews for every base component in light and dark, at 100% and 200% font.
 
 ### Task 4: Time and ID core — ✅ done
 **Goal:** a testable time foundation.
@@ -1345,6 +1346,9 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | i18n tooling | pseudo-locales in debug, `localeConfig` en/pl | `app/build.gradle.kts`, `res/xml/locales_config.xml` |
 | Release | signed in GitHub Actions from repository secrets, with the permission check on the APK | `.github/workflows/release.yml` |
 | Help numbers | 112 + 999 (matches DESIGN §10) | `values*/strings.xml` |
+| Colour scheme | Seed `#4C56C3`, Tonal Spot, material-color-utilities 0.4.0 spec 2021, then the DESIGN §1.1 overrides. `surfaceTint` follows the overridden primary. Wallpaper colours off unless `KompasTheme(dynamicColor = true)` on API 31+ | `ui/theme/` |
+| High contrast | Theme flag maps `onSurfaceVariant` → `onSurface` and `outlineVariant` → `outline`. Reading the system setting stays in Task 9 | `KompasTheme` |
+| Launcher and window | Launcher background `#4C56C3`. Window background is the light or dark `surface` | `colors.xml`, `values-night/colors.xml` |
 
 ### 16.2 Still open for Jan
 1. Default Argon2id memlimit after the Task 19 benchmark (64 MiB baseline), and the import cap (suggested 256 MiB).
