@@ -226,10 +226,11 @@ Rating choices, sleep chips, "Same as yesterday", Yes / Not now, time chips, Sav
   1. Multi-line text field (3–6 lines visible, scrolls with the cursor, `medium` corners, `outline` border), placeholder `notes_placeholder`. Character counter appears from 1800/2000.
   2. `notes_pain` label with the selected value, then a discrete slider from 0 to 10 (9 intermediate steps). Pain is unset until interaction; a Clear pain action removes it. Repeated slider values stay selected. Scale ends below: `notes_pain_ends`.
   3. `notes_symptoms` label, then multi-select tag chips plus `notes_add_tag`.
-- Animate the expand with `animateContentSize` over 200 ms. Snap when reduced motion is on.
+- Animate the expand with `animateContentSize` over 200 ms, then scroll the expanded Notes card into view without opening the keyboard. Snap when reduced motion is on.
 
 ### 3.6 Save and the Undo snackbar
 - Save is a full-width filled button, 56 dp, pill-shaped, positioned per §1.6. It **never moves** and is not part of the scroll content.
+- Save has matching 12 dp padding above and below the button in both looks.
 - When the keyboard opens, the form viewport resizes and the focused note is brought into view. Save remains above the keyboard with at least 12 dp of spacing.
 - **Disabled** until at least one value exists (any sleep, rating, note text, pain or tag). Disabled look: `surfaceContainerHighest` fill with an `outline` label. Semantics: disabled, with the hint `save_disabled_hint` ("Pick something first").
 - On tap: save, clear the form, collapse Notes, and update "Last check-in" to "just now".

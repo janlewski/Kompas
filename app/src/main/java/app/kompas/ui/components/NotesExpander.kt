@@ -33,6 +33,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +59,7 @@ import app.kompas.ui.today.TodaySheet
 import app.kompas.ui.today.TodayTags
 import app.kompas.ui.today.displayLabel
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -74,23 +77,38 @@ fun NotesExpander(
     modifier: Modifier = Modifier,
 ) {
     var addOpen by remember { mutableStateOf(false) }
+    var revealAfterExpansion by remember { mutableStateOf(false) }
+    val reveal = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
     val reduced = LocalReducedMotion.current
     val description = stringResource(if (expanded) R.string.a11y_notes_expanded else R.string.a11y_notes_collapsed)
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().bringIntoViewRequester(reveal),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
             modifier = Modifier.animateContentSize(
                 animationSpec = if (reduced) snap() else tween(durationMillis = 200),
+                finishedListener = { _, _ ->
+                    if (revealAfterExpansion && expanded) {
+                        revealAfterExpansion = false
+                        scope.launch {
+                            withFrameNanos { }
+                            reveal.bringIntoView()
+                        }
+                    }
+                },
             ),
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 60.dp)
-                    .clickable(role = Role.Button, onClick = onToggle)
+                    .clickable(role = Role.Button) {
+                        revealAfterExpansion = !expanded
+                        onToggle()
+                    }
                     .semantics { contentDescription = description }
                     .padding(horizontal = KompasSpacing.space4)
                     .testTag(TodayTags.NOTES),

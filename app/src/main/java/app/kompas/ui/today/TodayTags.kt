@@ -2,6 +2,7 @@ package app.kompas.ui.today
 
 object TodayTags {
     const val SCREEN = "today-screen"
+    const val SAVE_BAR = "today-save-bar"
     const val SAVE = "today-save"
     const val NOTES = "today-notes"
     const val BANNER = "today-banner"

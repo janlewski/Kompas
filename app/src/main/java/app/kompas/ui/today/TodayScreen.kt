@@ -100,8 +100,8 @@ fun TodayScreen(
     val docked = with(density) { dockedPx.toDp() }
     val imeOpen = WindowInsets.ime.getBottom(density) > 0
     val lift = when {
-        imeOpen -> 12.dp
-        chrome.contentUnderBars -> chrome.bottom + 12.dp
+        imeOpen -> 0.dp
+        chrome.contentUnderBars -> chrome.bottom
         else -> 0.dp
     }
     val topInset = if (chrome.contentUnderBars) chrome.top + 12.dp else 12.dp

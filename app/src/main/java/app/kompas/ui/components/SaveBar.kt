@@ -59,6 +59,7 @@ fun SaveBar(
         Box(
             modifier = modifier
                 .fillMaxWidth()
+                .testTag(TodayTags.SAVE_BAR)
                 .drawBehind {
                     drawLine(
                         color = border,
@@ -68,12 +69,12 @@ fun SaveBar(
                     )
                 }
                 .background(MaterialTheme.colorScheme.surface)
-                .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 12.dp),
+                .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 12.dp),
         ) {
             button()
         }
     } else {
-        Box(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Box(modifier = modifier.fillMaxWidth().testTag(TodayTags.SAVE_BAR).padding(horizontal = 16.dp, vertical = 12.dp)) {
             button()
         }
     }

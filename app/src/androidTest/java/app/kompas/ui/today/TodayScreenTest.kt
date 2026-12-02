@@ -249,6 +249,29 @@ class TodayScreenTest {
     }
 
     @Test
+    fun openingNotesScrollsTheExpandedCardIntoViewInSolid() = revealNotes(KompasMaterial.Solid)
+
+    @Test
+    fun openingNotesScrollsTheExpandedCardIntoViewInGlass() = revealNotes(KompasMaterial.Glass)
+
+    private fun revealNotes(material: KompasMaterial) {
+        show(material = material)
+        val before = compose.onNodeWithTag(TodayTags.NOTES).fetchSemanticsNode().boundsInRoot.top
+        compose.onNodeWithTag(TodayTags.NOTES).performClick()
+        compose.waitForIdle()
+        val after = compose.onNodeWithTag(TodayTags.NOTES).fetchSemanticsNode().boundsInRoot.top
+        assertTrue("Opening Notes must scroll down", after < before)
+        compose.onNodeWithTag(TodayTags.NOTE_INPUT).assertIsDisplayed()
+        compose.onNodeWithTag(TodayTags.PAIN).assertIsDisplayed()
+        compose.onNodeWithTag(TodayTags.ADD_TAG).assertIsDisplayed()
+        val bar = compose.onNodeWithTag(TodayTags.SAVE_BAR).fetchSemanticsNode().boundsInRoot
+        val button = compose.onNodeWithTag(TodayTags.SAVE).fetchSemanticsNode().boundsInRoot
+        val padding = with(compose.density) { 12.dp.toPx() }
+        assertEquals(padding, button.top - bar.top, 1f)
+        assertEquals(padding, bar.bottom - button.bottom, 1f)
+    }
+
+    @Test
     fun painSliderKeepsRepeatedValuesAndCanBeCleared() {
         val state = TodayState(initial = TodayDraft(notesOpen = true))
         show(state = state, mask = TILE_NOTES)
