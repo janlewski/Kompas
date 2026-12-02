@@ -74,6 +74,7 @@ import app.kompas.ui.nav.CheckInLine
 import app.kompas.ui.nav.JUST_NOW_SECONDS
 import app.kompas.ui.nav.checkInLine
 import app.kompas.ui.notify.NotificationPermissionPrompt
+import app.kompas.ui.setup.SetupScreen
 import app.kompas.ui.today.TodayRoute
 import app.kompas.ui.today.rememberZonedNow
 import kotlinx.coroutines.launch
@@ -90,7 +91,8 @@ import java.util.UUID
 @Composable
 fun KompasApp(container: AppContainer) {
     val db by container.dbState.collectAsStateWithLifecycle()
-    val onboarded by container.prefs.onboardingCompleted.collectAsStateWithLifecycle(initialValue = false)
+    val onboarded by container.prefs.setupCompleted.collectAsStateWithLifecycle(initialValue = null)
+    LaunchedEffect(container) { container.prefs.migrateSetup() }
     when (val state = db) {
         null -> Text(stringResource(R.string.loading), modifier = Modifier.padding(24.dp))
         is AppResult.Err -> {
@@ -104,7 +106,11 @@ fun KompasApp(container: AppContainer) {
                 onOpenFix = { intent -> context.startActivity(intent) },
             )
         }
-        is AppResult.Ok -> if (!onboarded) Onboarding(container) else Shell(container)
+        is AppResult.Ok -> when (onboarded) {
+            null -> Text(stringResource(R.string.loading), modifier = Modifier.padding(24.dp))
+            false -> SetupScreen(container)
+            true -> Shell(container)
+        }
     }
 }
 
@@ -136,7 +142,10 @@ private fun Shell(container: AppContainer) {
             is CheckInLine.At -> stringResource(R.string.today_last_checkin, line.label)
         }
     }
+    val setupDenied by container.prefs.setupDenied.collectAsStateWithLifecycle(initialValue = false)
     AppNavHost(
+        setupDenied = setupDenied,
+        onSetupDeniedShown = { container.prefs.clearSetupDenied() },
         dateLine = dateLine,
         checkInLine = checkInText,
         today = { TodayRoute(container) },
@@ -150,62 +159,6 @@ private fun Shell(container: AppContainer) {
         help = { HelpScreen() },
     )
 }
-
-@Composable
-private fun Onboarding(container: AppContainer) {
-    var step by remember { mutableIntStateOf(0) }
-    var ack by remember { mutableStateOf(false) }
-    var age by remember { mutableStateOf(AgeBand.UNSPECIFIED) }
-    val scope = rememberCoroutineScope()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.onboarding_title), style = MaterialTheme.typography.headlineSmall)
-        when (step) {
-            0 -> {
-                Text(stringResource(R.string.onboarding_privacy))
-                Text(stringResource(R.string.onboarding_no_advice))
-                Text(stringResource(R.string.onboarding_emergency))
-                TextButton(onClick = { step = 8 }) { Text(stringResource(R.string.menu_help)) }
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Switch(checked = ack, onCheckedChange = { ack = it })
-                    Text(stringResource(R.string.onboarding_ack), modifier = Modifier.padding(start = 8.dp))
-                }
-            }
-            1 -> {
-                Text(stringResource(R.string.onboarding_age_title), style = MaterialTheme.typography.titleLarge)
-                Text(stringResource(R.string.onboarding_age_body))
-                AgeBand.entries.forEach { band ->
-                    TextButton(onClick = { age = band }) { Text(stringResource(ageLabel(band))) }
-                }
-                if (age == AgeBand.UNDER_13) Text(stringResource(R.string.age_under_13_note))
-            }
-            2 -> Text(stringResource(R.string.onboarding_tiles_title))
-            3 -> {
-                Text(stringResource(R.string.onboarding_reminders_title))
-                Text(stringResource(R.string.notif_rationale))
-            }
-            else -> Text(stringResource(R.string.onboarding_battery))
-        }
-        Button(
-            onClick = {
-                if (step < 4) step += 1 else scope.launch {
-                    val settings = container.settings.get()
-                    container.settings.save(settings.copy(ageBand = age))
-                    container.prefs.setOnboardingCompleted(true)
-                }
-            },
-            enabled = step != 0 || ack,
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) { Text(stringResource(if (step < 4) R.string.action_continue else R.string.action_done)) }
-    }
-}
-
-private fun ageLabel(band: AgeBand): Int = when (band) {
-    AgeBand.UNDER_13 -> R.string.age_under_13
-    AgeBand.AGE_13_17 -> R.string.age_13_17
-    AgeBand.ADULT -> R.string.age_adult
-    AgeBand.UNSPECIFIED -> R.string.age_unspecified
-}
-
 
 @Composable
 private fun HistoryScreen(container: AppContainer) {

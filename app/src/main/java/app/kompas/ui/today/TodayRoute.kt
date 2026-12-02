@@ -19,6 +19,7 @@ import app.kompas.R
 import app.kompas.domain.checkin.CheckInProblem
 import app.kompas.domain.checkin.SaveCheckInResult
 import app.kompas.domain.checkin.SaveSleepResult
+import app.kompas.domain.model.TILE_NOTES
 import app.kompas.domain.model.SleepRecord
 import app.kompas.domain.model.SleepSource
 import app.kompas.domain.model.SymptomTag
@@ -73,6 +74,7 @@ fun TodayRoute(container: AppContainer) {
     TodayScreen(
         state = state,
         mask = context.mask,
+        allTilesOff = context.allTilesOff,
         presets = context.presets,
         yesterdayMinutes = context.yesterdayMinutes,
         savedSleepMinutes = context.savedSleepMinutes,
@@ -90,6 +92,7 @@ fun TodayRoute(container: AppContainer) {
 }
 
 private data class TodayContext(
+    val allTilesOff: Boolean,
     val mask: Int,
     val presets: List<Int>,
     val yesterdayMinutes: Int?,
@@ -129,7 +132,8 @@ private suspend fun loadContext(
         null
     }
     return TodayContext(
-        mask = settings.enabledTilesMask,
+        mask = if (settings.enabledTilesMask == 0) TILE_NOTES else settings.enabledTilesMask,
+        allTilesOff = settings.enabledTilesMask == 0,
         presets = settings.sleepPresetMinutes.ifEmpty { listOf(360, 420, 480, 540) },
         yesterdayMinutes = container.sleep.find(date.minusDays(1))?.durationMinutes,
         savedSleepMinutes = todaySleep?.durationMinutes,

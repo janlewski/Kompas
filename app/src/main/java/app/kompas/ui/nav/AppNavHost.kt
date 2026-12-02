@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -48,6 +52,8 @@ import app.kompas.ui.components.KompasTopBar
 
 @Composable
 fun AppNavHost(
+    setupDenied: Boolean = false,
+    onSetupDeniedShown: suspend () -> Unit = {},
     dateLine: String,
     checkInLine: String,
     today: @Composable () -> Unit,
@@ -79,6 +85,15 @@ fun AppNavHost(
         }
     }
 
+    val snackbar = remember { SnackbarHostState() }
+    val deniedText = stringResource(app.kompas.R.string.notif_denied_snackbar)
+    val statusText = stringResource(app.kompas.R.string.menu_status)
+    LaunchedEffect(setupDenied) {
+        if (setupDenied) {
+            if (snackbar.showSnackbar(deniedText, statusText) == SnackbarResult.ActionPerformed) open(AppDestination.Status)
+            onSetupDeniedShown()
+        }
+    }
     val backdrop = remember { KompasBackdrop() }
     val layer = rememberGraphicsLayer()
     backdrop.layer = layer
@@ -152,6 +167,7 @@ fun AppNavHost(
                     }
                 },
             )
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPad))
             if (destination.tab) {
                 KompasNavBar(
                     selected = destination,

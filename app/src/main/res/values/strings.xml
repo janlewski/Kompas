@@ -333,4 +333,35 @@
         <item quantity="one">%1$d hour</item>
         <item quantity="other">%1$d hours</item>
     </plurals>
+    <string name="welcome_body">A private place to note how you feel, in a few seconds.</string>
+    <string name="welcome_line_private">It stays on this phone. No internet, no account, no analytics.</string>
+    <string name="welcome_line_no_diagnosis">It records what you enter. It does not diagnose or give dosing advice.</string>
+    <string name="welcome_line_fast">A check-in is a few taps. Notes are optional.</string>
+    <string name="welcome_guardian">Use Kompas together with a parent or guardian.</string>
+    <string name="welcome_emergency">In an emergency, call your local emergency number.</string>
+    <string name="welcome_help_numbers">Help numbers</string>
+    <string name="welcome_wording">Wording: %1$s</string>
+    <string name="wording_general">General</string>
+    <string name="wording_under13">Under 13</string>
+    <string name="setup_next_means">Next means: I understand</string>
+    <string name="setup_tiles_title">What should today include?</string>
+    <string name="setup_tiles_body">All of these are on. Turn one off if you don\'t want it.</string>
+    <string name="setup_reminder_title">A reminder</string>
+    <string name="setup_reminder_question">Add a check-in reminder?</string>
+    <string name="setup_reminder_sub">One a day is usually enough. You can add more later.</string>
+    <string name="setup_reminder_when">When?</string>
+    <string name="time_custom">Custom</string>
+    <string name="setup_answer_reminder">Reminder · %1$s</string>
+    <string name="setup_answer_none">No reminder</string>
+    <string name="setup_tap_to_change">Tap to change</string>
+    <string name="setup_notif_rationale">Next, Android asks to allow notifications. Kompas only uses them for the reminders you set.</string>
+    <string name="setup_battery_note">Android may delay reminders, and force-stopping the app cancels them until you open it again.</string>
+    <string name="setup_reminder_later">You can add reminders later from the menu on Today.</string>
+    <string name="notif_denied_snackbar">Reminders won\'t appear. You can change this in Status.</string>
+    <string name="help_112">112: emergency number (EU)</string>
+    <string name="help_999">999: medical emergency (Poland)</string>
+    <string name="setup_all_off">Notes remain available. You can change tiles later in Settings.</string>
+    <string name="action_next">Next</string>
+    <string name="action_yes">Yes</string>
+    <string name="action_not_now">Not now</string>
 </resources>
