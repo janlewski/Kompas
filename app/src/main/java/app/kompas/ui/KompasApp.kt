@@ -143,7 +143,10 @@ private fun Shell(container: AppContainer) {
         }
     }
     val setupDenied by container.prefs.setupDenied.collectAsStateWithLifecycle(initialValue = false)
+    val tourOffered by container.prefs.tourOffered.collectAsStateWithLifecycle(initialValue = null)
     AppNavHost(
+        tourOffered = tourOffered,
+        onTourOffered = { container.prefs.setTourOffered() },
         setupDenied = setupDenied,
         onSetupDeniedShown = { container.prefs.clearSetupDenied() },
         dateLine = dateLine,
@@ -155,7 +158,7 @@ private fun Shell(container: AppContainer) {
         reminders = { RemindersScreen(container) },
         status = { StatusScreen(container) },
         backup = { BackupScreen(container) },
-        settings = { SettingsScreen(container) },
+        settings = { replay -> SettingsScreen(container, replay) },
         help = { HelpScreen() },
     )
 }
@@ -463,7 +466,7 @@ private fun backupService(container: AppContainer, context: android.content.Cont
 }
 
 @Composable
-private fun SettingsScreen(container: AppContainer) {
+private fun SettingsScreen(container: AppContainer, onReplayTour: () -> Unit) {
     val scope = rememberCoroutineScope()
     var deleteText by remember { mutableStateOf("") }
     val word = stringResource(R.string.delete_word)
@@ -481,6 +484,8 @@ private fun SettingsScreen(container: AppContainer) {
         TextButton(onClick = { scope.launch { container.prefs.setTheme(ThemePref.SYSTEM) } }) { Text(stringResource(R.string.theme_system)) }
         TextButton(onClick = { scope.launch { container.prefs.setTheme(ThemePref.LIGHT) } }) { Text(stringResource(R.string.theme_light)) }
         TextButton(onClick = { scope.launch { container.prefs.setTheme(ThemePref.DARK) } }) { Text(stringResource(R.string.theme_dark)) }
+        Text(stringResource(R.string.help_title))
+        TextButton(onClick = onReplayTour) { Text(stringResource(R.string.tour_replay)) }
         Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME))
         Text(stringResource(R.string.about_statement))
         Text(stringResource(R.string.licenses))

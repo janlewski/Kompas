@@ -28,12 +28,21 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import app.kompas.ui.tour.LocalTour
+import app.kompas.ui.tour.TourController
+import app.kompas.ui.tour.TourOverlay
+import app.kompas.ui.tour.TourTarget
+import app.kompas.ui.tour.tourTarget
+import app.kompas.ui.components.KompasSheet
+import app.kompas.R
 import app.kompas.ui.material.KompasBackdrop
 import app.kompas.ui.material.KompasMaterial
 import app.kompas.ui.material.LocalKompasBackdrop
@@ -52,6 +61,8 @@ import app.kompas.ui.components.KompasTopBar
 
 @Composable
 fun AppNavHost(
+    tourOffered: Boolean? = true,
+    onTourOffered: suspend () -> Unit = {},
     setupDenied: Boolean = false,
     onSetupDeniedShown: suspend () -> Unit = {},
     dateLine: String,
@@ -63,17 +74,34 @@ fun AppNavHost(
     reminders: @Composable () -> Unit,
     status: @Composable () -> Unit,
     backup: @Composable () -> Unit,
-    settings: @Composable () -> Unit,
+    settings: @Composable (() -> Unit) -> Unit,
     help: @Composable () -> Unit,
     navController: NavHostController = rememberNavController(),
 ) {
     val backStack by navController.currentBackStackEntryAsState()
     val destination = AppDestination.fromRoute(backStack?.destination?.route)
+    val tour = remember { TourController() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var offerDismissed by remember { mutableStateOf(false) }
+    var pendingStart by remember { mutableStateOf(false) }
+    LaunchedEffect(pendingStart, destination, tour.targets) {
+        if (pendingStart && destination == AppDestination.Today && tour.targets.isNotEmpty()) {
+            tour.start()
+            pendingStart = false
+        }
+    }
     var menuOpen by remember { mutableStateOf(false) }
     BackHandler(enabled = menuOpen) { menuOpen = false }
 
     fun open(target: AppDestination) {
         menuOpen = false
+        if (target == AppDestination.Help) {
+            if (destination != AppDestination.Today && !navController.popBackStack(AppDestination.Today.route, false)) {
+                navController.navigate(AppDestination.Today.route) { launchSingleTop = true }
+            }
+            pendingStart = true
+            return
+        }
         if (target.tab) {
             navController.navigate(target.route) {
                 popUpTo(navController.graph.findStartDestination().id) { saveState = true }
@@ -111,72 +139,93 @@ fun AppNavHost(
     CompositionLocalProvider(
         LocalKompasBackdrop provides backdrop,
         LocalShellChrome provides chrome,
+        LocalTour provides tour,
     ) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .onGloballyPositioned { backdrop.origin = it.positionInRoot() }
-                    .drawWithContent {
-                        layer.record(
-                            density = this,
-                            layoutDirection = layoutDirection,
-                            size = IntSize(size.width.roundToInt(), size.height.roundToInt()),
-                        ) {
-                            this@drawWithContent.drawContent()
-                        }
-                        drawLayer(layer)
-                    },
-            ) {
-                if (glass) AmbientWash()
-                NavHost(
-                    navController = navController,
-                    startDestination = AppDestination.Today.route,
-                    modifier = Modifier.padding(
-                        top = if (chrome.contentUnderBars) 0.dp else topPad,
-                        bottom = if (chrome.contentUnderBars) 0.dp else bottomPad,
-                    ),
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().then(if (tour.step != null) Modifier.clearAndSetSemantics {} else Modifier).background(MaterialTheme.colorScheme.surface)) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .onGloballyPositioned { backdrop.origin = it.positionInRoot() }
+                        .drawWithContent {
+                            layer.record(
+                                density = this,
+                                layoutDirection = layoutDirection,
+                                size = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+                            ) {
+                                this@drawWithContent.drawContent()
+                            }
+                            drawLayer(layer)
+                        },
                 ) {
-                    composable(AppDestination.Today.route) { today() }
-                    composable(AppDestination.History.route) { history() }
-                    composable(AppDestination.Trends.route) { trends() }
-                    composable(AppDestination.Meds.route) { meds() }
-                    composable(AppDestination.Reminders.route) { reminders() }
-                    composable(AppDestination.Status.route) { status() }
-                    composable(AppDestination.Backup.route) { backup() }
-                    composable(AppDestination.Settings.route) { settings() }
-                    composable(AppDestination.Help.route) { help() }
+                    if (glass) AmbientWash()
+                    NavHost(
+                        navController = navController,
+                        startDestination = AppDestination.Today.route,
+                        modifier = Modifier.padding(
+                            top = if (chrome.contentUnderBars) 0.dp else topPad,
+                            bottom = if (chrome.contentUnderBars) 0.dp else bottomPad,
+                        ),
+                    ) {
+                        composable(AppDestination.Today.route) { today() }
+                        composable(AppDestination.History.route) { history() }
+                        composable(AppDestination.Trends.route) { trends() }
+                        composable(AppDestination.Meds.route) { meds() }
+                        composable(AppDestination.Reminders.route) { reminders() }
+                        composable(AppDestination.Status.route) { status() }
+                        composable(AppDestination.Backup.route) { backup() }
+                        composable(AppDestination.Settings.route) { settings { open(AppDestination.Help) } }
+                        composable(AppDestination.Help.route) { help() }
+                    }
+                }
+                KompasTopBar(
+                    title = stringResource(destination.label),
+                    subtitle = if (destination == AppDestination.Today) dateLine else null,
+                    detail = if (destination == AppDestination.Today) checkInLine else null,
+                    onBack = if (destination.tab) null else ({ navController.popBackStack() }),
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .onSizeChanged { topPx = it.height },
+                    actions = {
+                        if (destination.tab) {
+                            KompasMenu(
+                                expanded = menuOpen,
+                                onOpen = { menuOpen = true },
+                                onDismiss = { menuOpen = false },
+                                items = menuItems(::open),
+                            )
+                        }
+                    },
+                )
+                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPad))
+                if (destination.tab) {
+                    KompasNavBar(
+                        selected = destination,
+                        onSelect = ::open,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .onSizeChanged { bottomPx = it.height }
+                            .tourTarget(TourTarget.Nav),
+                    )
                 }
             }
-            KompasTopBar(
-                title = stringResource(destination.label),
-                subtitle = if (destination == AppDestination.Today) dateLine else null,
-                detail = if (destination == AppDestination.Today) checkInLine else null,
-                onBack = if (destination.tab) null else ({ navController.popBackStack() }),
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .onSizeChanged { topPx = it.height },
-                actions = {
-                    if (destination.tab) {
-                        KompasMenu(
-                            expanded = menuOpen,
-                            onOpen = { menuOpen = true },
-                            onDismiss = { menuOpen = false },
-                            items = menuItems(::open),
-                        )
-                    }
-                },
-            )
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPad))
-            if (destination.tab) {
-                KompasNavBar(
-                    selected = destination,
-                    onSelect = ::open,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .onSizeChanged { bottomPx = it.height },
-                )
+            TourOverlay(tour)
+            val showOffer = tourOffered == false && !offerDismissed && destination == AppDestination.Today && tour.step == null
+            fun answer(start: Boolean) {
+                offerDismissed = true
+                scope.launch { onTourOffered() }
+                if (start) pendingStart = true
             }
+            KompasSheet(
+                visible = showOffer,
+                title = stringResource(R.string.tour_offer_title),
+                body = stringResource(R.string.tour_offer_body),
+                primaryLabel = stringResource(R.string.tour_show_me),
+                secondaryLabel = stringResource(R.string.tour_not_now),
+                onPrimary = { answer(true) },
+                onSecondary = { answer(false) },
+                onDismiss = { answer(false) },
+            )
         }
     }
 }

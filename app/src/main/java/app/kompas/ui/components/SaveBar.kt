@@ -38,7 +38,7 @@ fun SaveBar(
         Button(
             onClick = onSave,
             enabled = enabled,
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .testTag(TodayTags.SAVE)
@@ -57,7 +57,7 @@ fun SaveBar(
     if (solidStrip) {
         val border = MaterialTheme.colorScheme.outlineVariant
         Box(
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxWidth()
                 .testTag(TodayTags.SAVE_BAR)
                 .drawBehind {
@@ -74,7 +74,7 @@ fun SaveBar(
             button()
         }
     } else {
-        Box(modifier = modifier.fillMaxWidth().testTag(TodayTags.SAVE_BAR).padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Box(modifier = Modifier.fillMaxWidth().testTag(TodayTags.SAVE_BAR).padding(horizontal = 16.dp, vertical = 12.dp)) {
             button()
         }
     }

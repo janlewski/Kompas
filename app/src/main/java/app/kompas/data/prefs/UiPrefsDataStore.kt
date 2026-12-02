@@ -56,6 +56,9 @@ class UiPrefs(private val context: Context) {
         }
     }
 
+    val tourOffered: Flow<Boolean> = context.uiPrefsDataStore.data.map { it[TOUR_OFFERED] == true }
+    suspend fun setTourOffered() { context.uiPrefsDataStore.edit { it[TOUR_OFFERED] = true } }
+
     val setupDraft: Flow<SetupDraft> = context.uiPrefsDataStore.data.map { SetupDraft(it[SETUP_PAGE] ?: 0, it[SETUP_REMINDER] ?: -1) }
     val setupDenied: Flow<Boolean> = context.uiPrefsDataStore.data.map { it[SETUP_DENIED] == true }
 
