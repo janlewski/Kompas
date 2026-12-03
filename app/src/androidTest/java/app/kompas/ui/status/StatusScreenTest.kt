@@ -48,10 +48,10 @@ class StatusScreenTest {
         }
         for (look in listOf(KompasMaterial.Solid, KompasMaterial.Glass)) {
             compose.runOnIdle { material.value = look }
-            val dnd = context.getString(R.string.status_settings, context.getString(R.string.status_dnd))
-            val battery = context.getString(R.string.status_settings, context.getString(R.string.status_battery))
-            compose.onNodeWithText(dnd).performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-            compose.onNodeWithText(battery).performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+            val dnd = context.getString(R.string.status_dnd)
+            val battery = context.getString(R.string.status_battery)
+            compose.onNodeWithText(dnd).performScrollTo().assertIsDisplayed().assertHasClickAction().assertHeightIsAtLeast(48.dp)
+            compose.onNodeWithText(battery).performScrollTo().assertIsDisplayed().assertHasClickAction().assertHeightIsAtLeast(48.dp)
             compose.onNodeWithText(context.getString(R.string.status_doze)).performScrollTo().assertIsDisplayed()
         }
     }

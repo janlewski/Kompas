@@ -560,7 +560,7 @@ One screen, re-evaluated in `onResume`:
 
 | Row | Source | Fix action |
 |---|---|---|
-| Notifications allowed | `NotificationManagerCompat.areNotificationsEnabled()` | open app notification settings |
+| Notifications allowed | `NotificationManagerCompat.areNotificationsEnabled()` | request runtime permission on API 33+ when denied, with rationale and settings fallback; otherwise open app notification settings |
 | Each channel enabled, and its importance | `getNotificationChannel(id).importance != IMPORTANCE_NONE` | open channel settings |
 | Exact alarms (medication) | `AlarmManager.canScheduleExactAlarms()` (31+) | `Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM` |
 | DND currently on | `NotificationManager.getCurrentInterruptionFilter()` | open notification policy access settings; explanation |

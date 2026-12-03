@@ -1,6 +1,17 @@
 package app.kompas.ui.status
 
+import android.Manifest
 import android.app.NotificationManager
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.compose.foundation.layout.*
@@ -49,6 +60,12 @@ fun StatusScreen(container: AppContainer) {
     var loadFailed by remember { mutableStateOf(false) }
     var openFailed by remember { mutableStateOf(false) }
     val failures by container.backgroundFailures.collectAsStateWithLifecycle()
+    var showNotificationRationale by remember { mutableStateOf(false) }
+    var showNotificationSettings by remember { mutableStateOf(false) }
+    val notificationRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        generation++
+        if (!granted) showNotificationSettings = true
+    }
     LaunchedEffect(generation) {
         try {
             registrations = container.alarms.all()
@@ -63,6 +80,24 @@ fun StatusScreen(container: AppContainer) {
     fun open(intent: Intent) {
         try { context.startActivity(intent); openFailed = false } catch (_: ActivityNotFoundException) { openFailed = true } catch (_: SecurityException) { openFailed = true }
     }
+    if (showNotificationRationale) {
+        AlertDialog(
+            onDismissRequest = { showNotificationRationale = false },
+            title = { Text(stringResource(R.string.status_allow_title)) },
+            text = { Text(stringResource(R.string.setup_notif_rationale)) },
+            confirmButton = { TextButton(onClick = { showNotificationRationale = false; notificationRequest.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text(stringResource(R.string.notif_allow)) } },
+            dismissButton = { TextButton(onClick = { showNotificationRationale = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+    if (showNotificationSettings) {
+        AlertDialog(
+            onDismissRequest = { showNotificationSettings = false },
+            title = { Text(stringResource(R.string.status_notifications_blocked)) },
+            text = { Text(stringResource(R.string.status_denied_help)) },
+            confirmButton = { TextButton(onClick = { showNotificationSettings = false; open(container.notificationSettings()) }) { Text(stringResource(R.string.status_open_settings)) } },
+            dismissButton = { TextButton(onClick = { showNotificationSettings = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
     val locales = LocalConfiguration.current.locales
     val locale = if (locales.isEmpty) Locale.US else locales[0]
     val formatter = remember(locale) { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale).withZone(container.zones.zoneId()) }
@@ -70,18 +105,31 @@ fun StatusScreen(container: AppContainer) {
         Text(stringResource(R.string.menu_status), style = MaterialTheme.typography.headlineSmall)
         if (openFailed) Text(stringResource(R.string.status_open_failed), color = MaterialTheme.colorScheme.error)
         Text(stringResource(R.string.status_honest))
-        rows.forEach { row ->
-            StatusCard {
-                Text(stringResource(row.labelRes), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(if (row.enabled) R.string.status_on else R.string.status_off))
-                if (row.labelRes == R.string.status_battery) Text(stringResource(R.string.status_battery_explain), style = MaterialTheme.typography.bodyMedium)
-                row.fix?.let { intent -> TextButton(onClick = { open(intent) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.status_settings, stringResource(row.labelRes))) } }
+        ElevatedCard(Modifier.fillMaxWidth()) {
+            rows.forEachIndexed { index, row ->
+                if (index > 0) HorizontalDivider()
+                val state = when (row.labelRes) {
+                    R.string.status_notifications -> stringResource(if (row.enabled) R.string.status_allowed else R.string.status_blocked)
+                    R.string.status_exact -> stringResource(if (row.enabled) R.string.status_available else R.string.mode_approximate)
+                    else -> stringResource(if (row.enabled) R.string.status_on else R.string.status_off)
+                }
+                val hint = when (row.labelRes) {
+                    R.string.status_notifications -> stringResource(if (!row.enabled && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) R.string.status_allow_action else R.string.status_app_settings)
+                    R.string.status_exact -> stringResource(R.string.status_alarm_settings)
+                    R.string.status_dnd -> stringResource(R.string.status_dnd_settings)
+                    else -> stringResource(R.string.status_battery_settings)
+                }
+                StatusActionRow(stringResource(row.labelRes), state, if (row.fix != null) hint else null) {
+                    if (row.labelRes == R.string.status_notifications && !row.enabled && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                        showNotificationRationale = true
+                    } else row.fix?.let(::open)
+                }
             }
         }
         Text(stringResource(R.string.status_channels), style = MaterialTheme.typography.titleLarge)
-        channels.forEach { channel ->
-            StatusCard {
-                Text(channel.name.toString(), style = MaterialTheme.typography.titleMedium)
+        ElevatedCard(Modifier.fillMaxWidth()) {
+            channels.forEachIndexed { index, channel ->
+                if (index > 0) HorizontalDivider()
                 val importance = when (channel.importance) {
                     NotificationManager.IMPORTANCE_NONE -> R.string.status_importance_none
                     NotificationManager.IMPORTANCE_MIN -> R.string.status_importance_min
@@ -90,14 +138,13 @@ fun StatusScreen(container: AppContainer) {
                     NotificationManager.IMPORTANCE_HIGH, NotificationManager.IMPORTANCE_MAX -> R.string.status_importance_high
                     else -> R.string.status_importance_unknown
                 }
-                Text(stringResource(R.string.status_importance, stringResource(importance)))
-                if (channel.id == Channels.IMPORTANT) {
-                    Text(stringResource(R.string.status_value, stringResource(R.string.status_bypass), stringResource(if (channel.canBypassDnd()) R.string.status_on else R.string.status_off)))
-                    Text(stringResource(R.string.status_bypass_explain), style = MaterialTheme.typography.bodyMedium)
-                }
-                TextButton(onClick = { open(container.channelSettings(channel.id)) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.status_settings, channel.name.toString())) }
+                val state = stringResource(R.string.status_importance, stringResource(importance))
+                val bypass = if (channel.id == Channels.IMPORTANT) stringResource(R.string.status_value, stringResource(R.string.status_bypass), stringResource(if (channel.canBypassDnd()) R.string.status_on else R.string.status_off)) else null
+                StatusActionRow(channel.name.toString(), state, stringResource(R.string.status_channel_settings), bypass) { open(container.channelSettings(channel.id)) }
+                if (channel.id == Channels.IMPORTANT) Text(stringResource(R.string.status_bypass_explain), modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), style = MaterialTheme.typography.bodySmall)
             }
         }
+        Text(stringResource(R.string.status_battery_explain), style = MaterialTheme.typography.bodyMedium)
         StatusCard {
             Text(stringResource(R.string.status_delivery), style = MaterialTheme.typography.titleLarge)
             if (loadFailed) Text(stringResource(R.string.status_load_failed))
@@ -124,5 +171,19 @@ fun StatusScreen(container: AppContainer) {
 private fun StatusCard(content: @Composable ColumnScope.() -> Unit) {
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    }
+}
+
+@Composable
+private fun StatusActionRow(title: String, state: String, action: String?, extra: String? = null, onClick: () -> Unit) {
+    val modifier = if (action == null) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = action, onClick = onClick)
+    Row(modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(state, style = MaterialTheme.typography.bodyMedium)
+            if (extra != null) Text(extra, style = MaterialTheme.typography.bodyMedium)
+            if (action != null) Text(action, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        }
+        if (action != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
     }
 }

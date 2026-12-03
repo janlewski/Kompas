@@ -189,7 +189,7 @@
     <string name="overlap_warning">Te przypomnienia przyjdą razem.</string>
     <string name="field_label">Etykieta</string>
     <string name="enabled">Włączone</string>
-    <string name="status_notifications">Powiadomienia dozwolone</string>
+    <string name="status_notifications">Powiadomienia</string>
     <string name="status_exact">Dokładne alarmy dla leków</string>
     <string name="status_dnd">Nie przeszkadzać</string>
     <string name="status_battery">Optymalizacja baterii</string>
@@ -516,4 +516,17 @@
     <string name="status_no_upcoming">Brak zaplanowanych przypomnień</string>
     <string name="status_open_failed">Nie można otworzyć ustawień Androida na tym urządzeniu.</string>
     <string name="status_load_failed">Nie można wczytać stanu dostarczania przypomnień.</string>
+    <string name="status_allow_title">Zezwolić na powiadomienia?</string>
+    <string name="status_notifications_blocked">Powiadomienia są zablokowane</string>
+    <string name="status_denied_help">Możesz zezwolić na powiadomienia w ustawieniach Androida. Twoje przypomnienia pozostaną zapisane.</string>
+    <string name="status_open_settings">Otwórz ustawienia</string>
+    <string name="status_allowed">Dozwolone</string>
+    <string name="status_blocked">Zablokowane</string>
+    <string name="status_available">Dostępne</string>
+    <string name="status_allow_action">Dotknij, aby zezwolić na powiadomienia</string>
+    <string name="status_app_settings">Otwórz ustawienia powiadomień aplikacji</string>
+    <string name="status_alarm_settings">Otwórz ustawienia alarmów i przypomnień</string>
+    <string name="status_dnd_settings">Otwórz ustawienia dostępu do trybu Nie przeszkadzać</string>
+    <string name="status_battery_settings">Otwórz ustawienia optymalizacji baterii</string>
+    <string name="status_channel_settings">Otwórz ustawienia kanału</string>
 </resources>

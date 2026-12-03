@@ -189,7 +189,7 @@
     <string name="overlap_warning">These will arrive together.</string>
     <string name="field_label">Label</string>
     <string name="enabled">Enabled</string>
-    <string name="status_notifications">Notifications allowed</string>
+    <string name="status_notifications">Notifications</string>
     <string name="status_exact">Exact alarms for medication</string>
     <string name="status_dnd">Do Not Disturb</string>
     <string name="status_battery">Battery optimisation</string>
@@ -510,4 +510,17 @@
     <string name="status_no_upcoming">No reminders scheduled</string>
     <string name="status_open_failed">Could not open Android settings on this device.</string>
     <string name="status_load_failed">Could not load reminder delivery status.</string>
+    <string name="status_allow_title">Allow notifications?</string>
+    <string name="status_notifications_blocked">Notifications are blocked</string>
+    <string name="status_denied_help">You can allow notifications in Android settings. Your reminders stay saved.</string>
+    <string name="status_open_settings">Open settings</string>
+    <string name="status_allowed">Allowed</string>
+    <string name="status_blocked">Blocked</string>
+    <string name="status_available">Available</string>
+    <string name="status_allow_action">Tap to allow notifications</string>
+    <string name="status_app_settings">Open app notification settings</string>
+    <string name="status_alarm_settings">Open alarms and reminders settings</string>
+    <string name="status_dnd_settings">Open Do Not Disturb access settings</string>
+    <string name="status_battery_settings">Open battery optimisation settings</string>
+    <string name="status_channel_settings">Open channel settings</string>
 </resources>
