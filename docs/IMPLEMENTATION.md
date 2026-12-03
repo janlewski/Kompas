@@ -2,7 +2,7 @@
 
 > Source of truth for building the MVP. It comes from the plan "Feelings tracker — Android implementation plan" (Grok Bot Page `ba1676c9-615a-466e-8682-88765535cbfe`).
 > Spec language: English. App UI strings: **Polish + English** (EN is the resource fallback, PL is used on Polish devices).
-> Status (2026-12-02): Tasks 3, 8, 10, 11, 12, 13, 20 and 21 are implemented. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Task 9 has the glass and solid policy and drawing; low-end and mid-range frame-time numbers remain unmeasured. See the **Status** block below and `REVIEW.md`.
+> Status (2026-12-02): Tasks 3, 8, 10, 11, 12, 13, 15, 20, 21 and 22 are implemented. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Task 9 has the glass and solid policy and drawing; low-end and mid-range frame-time numbers remain unmeasured. See the **Status** block below and `REVIEW.md`.
 > **UI source of truth: `DESIGN.md`** (tokens, materials, components, screens, motion, accessibility, and the PL/EN string table with resource keys). This file owns data, privacy, notifications, crypto, analytics and the task order.
 
 ### Changelog
@@ -551,7 +551,8 @@ Validation:
 - "+ Add reminder" has no limit. The empty state explains that reminders are optional.
 - Quiet hours section (see `quiet_hours` in §4.1).
 - Medication reminders are set per medication (importance), plus the global switch "Show medication names in notifications". It is off by default, with an explanation of lock-screen visibility, and the medication snooze length is set here too.
-- A "Send test notification" button for each channel.
+- A "Send test notification" button for each existing channel. The Important medication test appears after the channel is created by marking a medication Important (§6.1).
+- Quiet-hours days refer to the day the window starts; start and end must differ. Snooze accepts 5–60 minutes.
 - Validation: two check-in reminders at the same time on overlapping days get a warning ("These will arrive together"). This is still allowed.
 
 ### 5.7 Notification and permission status
@@ -1008,7 +1009,7 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 19 | SPIKE export crypto | 🟡 | device round-trip, vector, KDF benchmark, write-up |
 | 20 | Export | ✅ | in-memory export capped at 200 MiB; streaming deferred |
 | 21 | Import / restore | ✅ | — |
-| 22 | Reminders and quiet hours | 🟡 | edit/delete/time pickers, quiet window editor |
+| 22 | Reminders and quiet hours | ✅ | — |
 | 23 | Status | 🟡 | refresh on resume, DND/battery fix intents |
 | 24 | Analytics domain | ✅ | — |
 | 25 | Trends | 🟡 | weekly compare, Spearman window, colours (I8) |
@@ -1016,9 +1017,9 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 27 | Quick-rate (optional) | 🟡 | settings control |
 | 28 | Hardening | 🟡 | Scanner, PL review, SQLCipher log target, test matrix, design QA |
 
-**Totals:** 15 done, 13 partial, 0 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
+**Totals:** 16 done, 12 partial, 0 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
 
-**Next agent:** read this status block, then continue with Task 22. `docs/DESIGN.md` is the UI source of truth. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
+**Next agent:** read this status block, then continue with Task 23. `docs/DESIGN.md` is the UI source of truth. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
 
 **Next steps (in this order):**
 1. Continue with **22, 25, 26**, and the spikes' write-ups (5, 19).
@@ -1259,13 +1260,13 @@ Validation note: API 35 History tests had intermittent refresh/scroll failures i
 - [x] *(review 2026-11-26)* Crash-safe swap and key promotion; `scripts/test-restore-crash.sh` force-stops the process at the durable boundaries and checks recovery on an explicitly named emulator.
 - [x] *(review)* Import header memlimit is capped at 256 MiB and the plaintext limit is enforced during decryption.
 
-### Task 22: Reminders screen and quiet hours — 🟡 partial
+### Task 22: Reminders screen and quiet hours — ✅ done
 **Goal:** user-defined check-in reminders.
 **Files:** `ui/reminders/*`, `data/repo/ReminderRepository.kt`
-- [ ] Any number of reminders, including zero: add, edit, delete, enable.
-- [ ] Quiet hours, including across midnight. Medication is never shifted (test).
-- [ ] A test notification for each channel.
-- [ ] Every change triggers reconcile.
+- [x] Any number of reminders, including zero: add, edit, delete, enable.
+- [x] Quiet hours, including across midnight. Medication is never shifted (test).
+- [x] A test notification for each existing channel; Important appears after its lazy creation by marking a medication Important.
+- [x] Every change triggers reconcile.
 
 ### Task 23: Status screen — 🟡 partial
 **Goal:** honest permission and delivery status.

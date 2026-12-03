@@ -732,7 +732,7 @@ Note: `trends_worse` says "lower", not "worse", on purpose. That keeps the wordi
 | `a11y_chart_summary` | %1$s chart: %2$s | Wykres %1$s: %2$s |
 | `a11y_tour_step` | Step %1$d of %2$d. %3$s | Krok %1$d z %2$d. %3$s |
 
-Strings for screens not mocked (Reminders, Status, Backup, About) follow IMPLEMENTATION §5.6–§5.9. Add them with the same key prefixes (`reminders_`, `status_`, `backup_`, `about_`) when those tasks are built.
+Strings for screens not mocked (Status, Backup, About) follow IMPLEMENTATION §5.6–§5.9. Add them with the same key prefixes (`reminders_`, `status_`, `backup_`, `about_`) when those tasks are built.
 
 ---
 
@@ -744,3 +744,7 @@ Strings for screens not mocked (Reminders, Status, Backup, About) follow IMPLEME
 | Today | §3.2–§3.9, §6.1 |
 | History / Trends / Meds | §6.2–§6.4 |
 | Settings → Look, Menu sheet | §2.6, §3.8, §6.5 |
+
+### Reminders interaction (Task 22)
+
+Reminders use solid content cards, with time, selected days, optional label, a labelled enable switch, and contextual Edit and Delete actions. Add and Edit open a scrollable form; deletion asks for confirmation. Quiet hours have a separate scrollable editor for days, start and end, check-in behavior and medication sound behavior. Days identify when a window starts, including overnight windows. The quiet-hours card summarizes the active window and both delivery behaviors. Medication privacy and snooze settings and test notifications have clearly labelled expandable sections; the test section shows notification or channel blocking, the permission rationale, and an action per existing channel. Important appears once its channel exists. Forms wrap at large font sizes and work with both shell materials.

@@ -1,6 +1,10 @@
 package app.kompas.domain.reminders
 
 import app.kompas.domain.medication.WeekMask
+import app.kompas.core.time.DstResolution
+import app.kompas.domain.model.DoseOccurrence
+import app.kompas.domain.model.DoseOccurrenceState
+import app.kompas.domain.model.MedicationQuietBehavior
 import app.kompas.domain.model.AlarmKind
 import app.kompas.domain.model.CheckInQuietBehavior
 import app.kompas.domain.model.CheckInReminder
@@ -76,4 +80,18 @@ class ReminderScheduleTest {
         )
         assertTrue(next.any { alarm -> alarm.items.any { it.localDate == monday.plusDays(1) } })
     }
+    @Test
+    fun medicationKeepsItsTimeOnBothSidesOfMidnight() {
+        val quiet = QuietHours(enabled = true, startLocal = LocalTime.of(22, 0), endLocal = LocalTime.of(7, 0), daysOfWeekMask = WeekMask.bit(DayOfWeek.MONDAY), medicationBehavior = MedicationQuietBehavior.DELIVER_SILENTLY)
+        val occurrences = listOf(monday.atTime(23, 0), monday.plusDays(1).atTime(6, 0)).mapIndexed { index, dateTime ->
+            DoseOccurrence("dose$index", "med", "version", dateTime.toLocalDate(), dateTime.toLocalTime(), zone, dateTime.toInstant(zone), DstResolution.NORMAL, null, null, DoseOccurrenceState.PLANNED)
+        }
+        val planned = ReminderPlanner.plan(monday.atStartOfDay(zone).toInstant(), zone, emptyList(), quiet, occurrences, emptyList(), emptySet(), false)
+        assertEquals(occurrences.map { it.scheduledAtUtc }, planned.map { it.triggerAtUtc })
+        assertTrue(planned.all { it.items.single().silent })
+        val normal = ReminderPlanner.plan(monday.atStartOfDay(zone).toInstant(), zone, emptyList(), quiet.copy(medicationBehavior = MedicationQuietBehavior.DELIVER_NORMALLY), occurrences, emptyList(), emptySet(), false)
+        assertEquals(occurrences.map { it.scheduledAtUtc }, normal.map { it.triggerAtUtc })
+        assertTrue(normal.none { it.items.single().silent })
+    }
+
 }
