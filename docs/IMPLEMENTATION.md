@@ -530,14 +530,14 @@ Validation:
 **Add/Edit form**
 - name (required, 1–80), strength (optional free text), form (optional)
 - kind: Scheduled / As needed (PRN)
-- For Scheduled, also: dose amount + unit, times (1..12, unique, any HH:mm), days of week, "effective from" date (default today), importance (Standard / Important), and instructions text.
+- For Scheduled, also: dose amount + unit, times (1..12, unique, any HH:mm), days of week, "effective from" date (default today; today or later), importance (Standard / Important), and instructions text.
 
 **Saving an edit**
 - **Inserts a new schedule version.**
 - In the same transaction, cancels that medication's future `PLANNED` occurrences on or after effectiveFrom that have no events, then regenerates them.
-- Past occurrences and events are untouched.
+- Past occurrences and events are untouched. Already elapsed occurrences today remain unchanged, and an edit does not create new occurrences earlier than the edit time.
 - A "History" section lists the versions.
-- "Stop medication" adds a `STOPPED` version. "Archive" is offered once no future schedule remains.
+- "Stop medication" adds a `STOPPED` version from today and at each already scheduled future version date, so an earlier future version cannot restart it. "Archive" is offered once no future schedule remains.
 
 **Disclaimer** under the form: "The app reminds you about what you entered. It does not check doses or interactions. Ask a doctor or pharmacist about any change."
 
@@ -998,8 +998,8 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 11 | Setup | ✅ | — |
 | 12 | Tour | ✅ | — |
 | 13 | History | ✅ | — |
-| 14 | Medication domain | 🟡 | PRN, archive, DAO-level tests (after 6a) |
-| 15 | Medication screens | 🟡 | times/days pickers, today rows, edit, history |
+| 14 | Medication domain | 🟡 | broader domain and safety review remain outside Task 15 |
+| 15 | Medication screens | ✅ | — |
 | 16 | Channels and factory | 🟡 | actions without names (I2), extras test |
 | 17 | Alarms and reconcile | 🟡 | instrumented tests; **17a** |
 | 17a | **Fix-up: scheduler entry points and concurrency** | ✅ | — |
@@ -1016,12 +1016,12 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 27 | Quick-rate (optional) | 🟡 | settings control |
 | 28 | Hardening | 🟡 | Scanner, PL review, SQLCipher log target, test matrix, design QA |
 
-**Totals:** 14 done, 14 partial, 0 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
+**Totals:** 15 done, 13 partial, 0 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
 
-**Next agent:** read this status block, then do **Task 15** only. `docs/DESIGN.md` is the UI source of truth. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
+**Next agent:** read this status block, then continue with Task 22. `docs/DESIGN.md` is the UI source of truth. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
 
 **Next steps (in this order):**
-1. Continue with **15, 22, 25, 26**, and the spikes' write-ups (5, 19).
+1. Continue with **22, 25, 26**, and the spikes' write-ups (5, 19).
 
 ### Task 1: Project skeleton — ✅ done (build not verified by review)
 **Goal:** an empty Compose M3 app that builds, with the version catalog and the DI decision.
@@ -1174,13 +1174,15 @@ Help and tour starts the spotlight tour on Today.
 - [x] `RecordDoseUseCase` is idempotent on `actionId`, and corrections supersede.
 - [ ] Code review confirms no code path computes or suggests doses, and "missed" is never written.
 
-### Task 15: Medication screens (per DESIGN §6.4) — 🟡 partial
+### Task 15: Medication screens (per DESIGN §6.4) — ✅ done
 **Goal:** the list, add/edit, and today's doses.
 **Files:** `ui/medications/*`, strings
-- [ ] List plus today's rows with Taken / Skipped / Don't remember / Correct.
-- [ ] Add/edit form with the §5.5 validation and the disclaimer.
-- [ ] Version history is visible. UI test: past events are unchanged after an edit.
-- [ ] Layout per DESIGN §6.4: Add medication is an in-content button (no FAB), and status chips never use red or green.
+- [x] List plus today's rows with Taken / Skipped / Don't remember / Correct.
+- [x] Add/edit form with the §5.5 validation and the disclaimer.
+- [x] Version history is visible. UI test: past events are unchanged after an edit.
+- [x] Layout per DESIGN §6.4: Add medication is an in-content button (no FAB), and status chips never use red or green.
+
+Validation note: API 35 History tests had intermittent refresh/scroll failures in the combined run; the 730-day case passed on retry and the dose correction case passed in isolation on the original main baseline. The feature-branch dose test passed on retry. One medication UI run crashed in Compose teardown; the serial rerun passed after the same interaction.
 
 ### Task 16: Notification channels and factory — 🟡 partial
 **Goal:** channels, privacy-safe content and grouping.

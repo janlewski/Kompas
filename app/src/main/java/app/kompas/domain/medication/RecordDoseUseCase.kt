@@ -21,6 +21,10 @@ interface MedicationStore {
 
     suspend fun saveMedication(medication: Medication, version: ScheduleVersion)
 
+    suspend fun saveVersions(medication: Medication, versions: List<ScheduleVersion>) {
+        versions.forEach { saveMedication(medication, it) }
+    }
+
     suspend fun archive(medicationId: String, at: Instant)
 
     suspend fun occurrences(from: LocalDate, to: LocalDate): List<app.kompas.domain.model.DoseOccurrence>
@@ -109,11 +113,11 @@ class SaveScheduleUseCase(
         return medication
     }
 
-    suspend fun replaceVersion(medicationId: String, version: ScheduleVersion) {
+    suspend fun replaceVersion(medicationId: String, version: ScheduleVersion, medication: Medication? = null) {
         val existing = store.versions(medicationId)
         val next = (existing.maxOfOrNull { it.versionNo } ?: 0) + 1
         store.saveMedication(
-            store.medication(medicationId) ?: return,
+            medication ?: store.medication(medicationId) ?: return,
             version.copy(
                 id = ids.newId(),
                 medicationId = medicationId,
@@ -124,15 +128,16 @@ class SaveScheduleUseCase(
     }
 
     suspend fun stop(medicationId: String, from: LocalDate, zone: ZoneId) {
-        val current = OccurrenceGenerator.versionOn(store.versions(medicationId), from) ?: return
-        replaceVersion(
-            medicationId,
-            current.copy(
-                kind = ScheduleKind.STOPPED,
-                effectiveFromDate = from,
-                times = emptyList(),
-                fixedZoneId = current.fixedZoneId ?: zone,
-            ),
-        )
+        val existing = store.versions(medicationId)
+        val current = OccurrenceGenerator.versionOn(existing, from) ?: existing.minByOrNull { it.effectiveFromDate } ?: return
+        val medication = store.medication(medicationId) ?: return
+        val dates = (listOf(from) + existing.filter { it.effectiveFromDate.isAfter(from) }.map { it.effectiveFromDate }).distinct().sorted()
+        var next = (existing.maxOfOrNull { it.versionNo } ?: 0) + 1
+        val stopped = dates.map { date ->
+            val source = OccurrenceGenerator.versionOn(existing, date) ?: current
+            source.copy(id = ids.newId(), medicationId = medicationId, versionNo = next++, kind = ScheduleKind.STOPPED,
+                effectiveFromDate = date, times = emptyList(), fixedZoneId = source.fixedZoneId ?: zone, createdAtUtc = clock.instant())
+        }
+        store.saveVersions(medication, stopped)
     }
 }
