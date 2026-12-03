@@ -81,7 +81,7 @@ import app.kompas.ui.nav.AppNavHost
 import app.kompas.ui.nav.CheckInLine
 import app.kompas.ui.nav.JUST_NOW_SECONDS
 import app.kompas.ui.nav.checkInLine
-import app.kompas.ui.notify.NotificationPermissionPrompt
+import app.kompas.ui.reminders.RemindersScreen
 import app.kompas.ui.setup.SetupScreen
 import app.kompas.ui.medications.MedsScreen
 import app.kompas.ui.history.HistoryRoute
@@ -292,46 +292,6 @@ private fun TrendsScreen(container: AppContainer) {
         Text(stringResource(R.string.show_table))
         body.forEach { Text(it) }
         Text(stringResource(R.string.chart_summary, physical, summary))
-    }
-}
-
-@Composable
-private fun RemindersScreen(container: AppContainer) {
-    var rows by remember { mutableStateOf(listOf<CheckInReminder>()) }
-    var quiet by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val overlap = stringResource(R.string.overlap_warning)
-    LaunchedEffect(Unit) {
-        rows = container.reminders.all()
-        quiet = container.reminders.quietHours().enabled
-    }
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (rows.isEmpty()) Text(stringResource(R.string.reminders_empty))
-        rows.forEach { Text(stringResource(R.string.reminder_time, it.localTime.toString())) }
-        if (rows.map { it.localTime }.distinct().size != rows.size) Text(overlap)
-        Button(onClick = {
-            scope.launch {
-                container.reminders.save(
-                    CheckInReminder(UUID.randomUUID().toString(), LocalTime.of(9, 0), WeekMask.ALL_DAYS, true, null, container.clock.instant()),
-                )
-                container.scheduler.reconcile("reminder")
-                rows = container.reminders.all()
-            }
-        }) { Text(stringResource(R.string.add_reminder)) }
-        Row {
-            Switch(checked = quiet, onCheckedChange = { checked ->
-                quiet = checked
-                scope.launch {
-                    val current = container.reminders.quietHours()
-                    container.reminders.saveQuietHours(current.copy(enabled = checked, checkInBehavior = CheckInQuietBehavior.SUPPRESS, medicationBehavior = MedicationQuietBehavior.DELIVER_NORMALLY))
-                    container.scheduler.reconcile("quiet")
-                }
-            })
-            Text(stringResource(R.string.quiet_hours))
-        }
-        Text(stringResource(R.string.show_names_body))
-        NotificationPermissionPrompt(container)
-        Button(onClick = { container.notifications.postTest(Channels.CHECKIN) }) { Text(stringResource(R.string.test_notification)) }
     }
 }
 
