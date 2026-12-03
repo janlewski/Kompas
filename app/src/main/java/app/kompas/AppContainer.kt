@@ -240,8 +240,8 @@ class AppContainer(
         return listOf(
             StatusRow(R.string.status_notifications, notificationsOn, notificationSettings()),
             StatusRow(R.string.status_exact, exact, exactAlarmSettings()),
-            StatusRow(R.string.status_dnd, dnd, null),
-            StatusRow(R.string.status_battery, ignoringBattery, null),
+            StatusRow(R.string.status_dnd, dnd, Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)),
+            StatusRow(R.string.status_battery, !ignoringBattery, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)),
         )
     }
 

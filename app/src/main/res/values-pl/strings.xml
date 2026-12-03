@@ -497,4 +497,23 @@
     <string name="reminders_update_title">Edytuj przypomnienie</string>
     <string name="reminders_expanded">Rozwinięte</string>
     <string name="reminders_collapsed">Zwinięte</string>
+    <string name="status_settings">Otwórz ustawienia: %1$s</string>
+    <string name="status_channels">Kanały powiadomień</string>
+    <string name="status_importance">Ważność: %1$s</string>
+    <string name="status_importance_none">Zablokowany</string>
+    <string name="status_importance_min">Minimalna</string>
+    <string name="status_importance_low">Niska</string>
+    <string name="status_importance_default">Domyślna</string>
+    <string name="status_importance_high">Wysoka</string>
+    <string name="status_importance_unknown">Nieznana</string>
+    <string name="status_bypass">Kanał ważnych leków omija tryb Nie przeszkadzać</string>
+    <string name="status_bypass_explain">Omijanie dotyczy tylko wyjątków w trybie priorytetowym. Decyzję podejmujesz w ustawieniach kanału.</string>
+    <string name="status_battery_explain">Android może ograniczać działanie w tle. Kompas nie prosi o wyłączenie optymalizacji.</string>
+    <string name="status_delivery">Dostarczanie przypomnień</string>
+    <string name="status_last">Ostatnio dostarczone: %1$s</string>
+    <string name="status_never">Nie dostarczono jeszcze przypomnienia</string>
+    <string name="status_upcoming">Najbliższe przypomnienia</string>
+    <string name="status_no_upcoming">Brak zaplanowanych przypomnień</string>
+    <string name="status_open_failed">Nie można otworzyć ustawień Androida na tym urządzeniu.</string>
+    <string name="status_load_failed">Nie można wczytać stanu dostarczania przypomnień.</string>
 </resources>

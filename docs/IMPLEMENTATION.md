@@ -2,7 +2,7 @@
 
 > Source of truth for building the MVP. It comes from the plan "Feelings tracker — Android implementation plan" (Grok Bot Page `ba1676c9-615a-466e-8682-88765535cbfe`).
 > Spec language: English. App UI strings: **Polish + English** (EN is the resource fallback, PL is used on Polish devices).
-> Status (2026-12-02): Tasks 3, 8, 10, 11, 12, 13, 15, 20, 21 and 22 are implemented. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Task 9 has the glass and solid policy and drawing; low-end and mid-range frame-time numbers remain unmeasured. See the **Status** block below and `REVIEW.md`.
+> Status (2026-12-03): Tasks 3, 8, 10, 11, 12, 13, 15, 20, 21, 22 and 23 are implemented. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Task 9 has the glass and solid policy and drawing; low-end and mid-range frame-time numbers remain unmeasured. See the **Status** block below and `REVIEW.md`.
 > **UI source of truth: `DESIGN.md`** (tokens, materials, components, screens, motion, accessibility, and the PL/EN string table with resource keys). This file owns data, privacy, notifications, crypto, analytics and the task order.
 
 ### Changelog
@@ -563,9 +563,9 @@ One screen, re-evaluated in `onResume`:
 | Notifications allowed | `NotificationManagerCompat.areNotificationsEnabled()` | open app notification settings |
 | Each channel enabled, and its importance | `getNotificationChannel(id).importance != IMPORTANCE_NONE` | open channel settings |
 | Exact alarms (medication) | `AlarmManager.canScheduleExactAlarms()` (31+) | `Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM` |
-| DND currently on | `NotificationManager.getCurrentInterruptionFilter()` | explanation |
+| DND currently on | `NotificationManager.getCurrentInterruptionFilter()` | open notification policy access settings; explanation |
 | Important channel bypasses DND | `NotificationChannel.canBypassDnd()` | channel settings (the user decides) |
-| Battery optimisation | `PowerManager.isIgnoringBatteryOptimizations()` | explanation only; the MVP **does not** request an exemption |
+| Battery optimisation | inverse of `PowerManager.isIgnoringBatteryOptimizations()` | open the system battery optimisation list; the MVP **does not** request an exemption |
 | Last reminder delivered | `alarm_registration.firedAtUtc` vs `triggerAtUtc` | shows "late by N min" when more than 10 min |
 | Next scheduled | the next 3 `alarm_registration` rows, with mode (exact / approximate) | none |
 
@@ -1010,19 +1010,19 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 20 | Export | ✅ | in-memory export capped at 200 MiB; streaming deferred |
 | 21 | Import / restore | ✅ | — |
 | 22 | Reminders and quiet hours | ✅ | — |
-| 23 | Status | 🟡 | refresh on resume, DND/battery fix intents |
+| 23 | Status | ✅ | — |
 | 24 | Analytics domain | ✅ | — |
 | 25 | Trends | 🟡 | weekly compare, Spearman window, colours (I8) |
 | 26 | Settings and Look | 🟡 | Look, tiles, presets, quick-rate picker, locale < 33 (I7) |
 | 27 | Quick-rate (optional) | 🟡 | settings control |
 | 28 | Hardening | 🟡 | Scanner, PL review, SQLCipher log target, test matrix, design QA |
 
-**Totals:** 16 done, 12 partial, 0 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
+**Totals:** 17 done, 11 partial, 0 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
 
-**Next agent:** read this status block, then continue with Task 23. `docs/DESIGN.md` is the UI source of truth. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
+**Next agent:** read this status block, then continue with the next requested task. `docs/DESIGN.md` is the UI source of truth. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
 
 **Next steps (in this order):**
-1. Continue with **22, 25, 26**, and the spikes' write-ups (5, 19).
+1. Continue with **25, 26**, and the spikes' write-ups (5, 19).
 
 ### Task 1: Project skeleton — ✅ done (build not verified by review)
 **Goal:** an empty Compose M3 app that builds, with the version catalog and the DI decision.
@@ -1268,13 +1268,15 @@ Validation note: API 35 History tests had intermittent refresh/scroll failures i
 - [x] A test notification for each existing channel; Important appears after its lazy creation by marking a medication Important.
 - [x] Every change triggers reconcile.
 
-### Task 23: Status screen — 🟡 partial
+### Task 23: Status screen — ✅ done
 **Goal:** honest permission and delivery status.
 **Files:** `ui/status/*`, `platform/permissions/PermissionStatusProvider.kt`
-- [ ] Every row from §5.7, refreshed on resume, each with its fix intent.
+- [x] Every row from §5.7, refreshed on resume, each with its specified fix intent.
 - [x] The late-delivery indicator reads from `alarm_registration`.
 - [x] Force-stop, Doze and DND explanations in PL and EN.
-- [ ] *(review 2026-11-26)* Rows refresh on `ON_RESUME`. DND and battery rows get fix intents (`ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS`, `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`).
+- [x] *(review 2026-11-26)* Rows refresh on `ON_RESUME`. DND and battery rows get fix intents (`ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS`, `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`).
+
+Validation (API 35 emulator, 2026-12-03): focused status tests passed; the full run completed with 64/66 passing. `HistoryRouteTest.scrollsAcross730DaysOfThreeCheckIns` failed on an out-of-bounds scroll index, and `MedicationScreenTest.editKeepsPastEventAndShowsVersions` found three Edit nodes. The earlier combined-run Compose teardown crash did not recur. Accessibility Scanner and the device performance measurements remain open under Task 28 and the spikes.
 
 ### Task 24: Analytics domain — ✅ done (fixture tests)
 **Goal:** the §8 formulas in pure Kotlin.

@@ -748,3 +748,7 @@ Strings for screens not mocked (Status, Backup, About) follow IMPLEMENTATION §5
 ### Reminders interaction (Task 22)
 
 Reminders use solid content cards, with time, selected days, optional label, a labelled enable switch, and contextual Edit and Delete actions. Add and Edit open a scrollable form; deletion asks for confirmation. Quiet hours have a separate scrollable editor for days, start and end, check-in behavior and medication sound behavior. Days identify when a window starts, including overnight windows. The quiet-hours card summarizes the active window and both delivery behaviors. Medication privacy and snooze settings and test notifications have clearly labelled expandable sections; the test section shows notification or channel blocking, the permission rationale, and an action per existing channel. Important appears once its channel exists. Forms wrap at large font sizes and work with both shell materials.
+
+### Notification status interaction (Task 23)
+
+Status uses scrollable solid content cards in both shell materials. Each setting shows its current state and a labelled action to open Android settings. Existing channels show importance; the Important channel also shows its DND bypass state and explains its priority-mode limit. Battery optimisation opens the system list without requesting an exemption. Delivery shows the last fired reminder, any delay over ten minutes, and up to three upcoming registrations with their delivery modes. Status refreshes on return to the foreground.

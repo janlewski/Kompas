@@ -491,4 +491,23 @@
     <string name="reminders_update_title">Edit reminder</string>
     <string name="reminders_expanded">Expanded</string>
     <string name="reminders_collapsed">Collapsed</string>
+    <string name="status_settings">Open settings for %1$s</string>
+    <string name="status_channels">Notification channels</string>
+    <string name="status_importance">Importance: %1$s</string>
+    <string name="status_importance_none">Blocked</string>
+    <string name="status_importance_min">Minimum</string>
+    <string name="status_importance_low">Low</string>
+    <string name="status_importance_default">Default</string>
+    <string name="status_importance_high">High</string>
+    <string name="status_importance_unknown">Unknown</string>
+    <string name="status_bypass">Important channel bypasses Do Not Disturb</string>
+    <string name="status_bypass_explain">Bypass applies only to priority-mode exceptions. You decide in channel settings.</string>
+    <string name="status_battery_explain">Android may limit background work. Kompas does not request an exemption.</string>
+    <string name="status_delivery">Reminder delivery</string>
+    <string name="status_last">Last delivered: %1$s</string>
+    <string name="status_never">No reminder delivered yet</string>
+    <string name="status_upcoming">Next scheduled</string>
+    <string name="status_no_upcoming">No reminders scheduled</string>
+    <string name="status_open_failed">Could not open Android settings on this device.</string>
+    <string name="status_load_failed">Could not load reminder delivery status.</string>
 </resources>
