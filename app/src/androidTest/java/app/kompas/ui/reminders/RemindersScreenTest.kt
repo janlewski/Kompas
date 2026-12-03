@@ -44,6 +44,11 @@ class RemindersScreenTest {
         compose.onNodeWithText(context.getString(R.string.reminders_edit_quiet)).performScrollTo().performClick()
         compose.onNodeWithText(context.getString(R.string.reminders_med_unshifted)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.action_save)).performScrollTo().assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithText(context.getString(R.string.action_cancel)).performScrollTo().performClick()
+        compose.onNodeWithText(context.getString(R.string.reminders_show_med_settings)).performScrollTo().performClick()
+        compose.onNodeWithText(context.getString(R.string.snooze_minutes)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.reminders_show_tests)).performScrollTo().performClick()
+        compose.onNodeWithText(context.getString(R.string.reminders_test_channel, context.getString(R.string.channel_checkin))).performScrollTo().assertIsDisplayed()
     }
     @Test fun addEditDisableAndDeleteReminder() {
         runBlocking { container.ensureOpen() }

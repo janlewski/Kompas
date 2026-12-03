@@ -474,4 +474,27 @@
     <string name="reminders_delete_action">Usuń przypomnienie o %1$s, %2$s</string>
     <string name="reminders_important_later">Kanał ważnych leków pojawi się po oznaczeniu leku jako ważny.</string>
     <string name="reminders_test_sent">Test wysłany. Ustawienia Androida mogą go wyciszyć lub zablokować.</string>
+    <string name="reminders_checkins_heading">Przypomnienia o wpisie</string>
+    <string name="reminders_active">Przypomnienie włączone</string>
+    <string name="reminders_paused">Przypomnienie wyłączone</string>
+    <string name="reminders_summary_suppress">Wpisy: przypomnienia ukryte w godzinach ciszy</string>
+    <string name="reminders_summary_defer">Wpisy: przypomnienia po zakończeniu ciszy</string>
+    <string name="reminders_summary_silent">Leki: bez dźwięku, o zaplanowanej porze</string>
+    <string name="reminders_summary_normal">Leki: zwykłe powiadomienie o zaplanowanej porze</string>
+    <string name="reminders_quiet_off_detail">Przypomnienia o wpisie przychodzą o zaplanowanych porach.</string>
+    <string name="reminders_med_settings_heading">Ustawienia powiadomień o lekach</string>
+    <string name="reminders_med_settings_summary">Drzemka: %1$d min</string>
+    <string name="reminders_hide_med_settings">Ukryj ustawienia leków</string>
+    <string name="reminders_show_med_settings">Edytuj ustawienia leków</string>
+    <string name="reminders_save_snooze">Zapisz długość drzemki</string>
+    <string name="reminders_test_intro">Sprawdź, czy Android może wyświetlić poszczególne powiadomienia.</string>
+    <string name="reminders_hide_tests">Ukryj testy</string>
+    <string name="reminders_show_tests">Pokaż powiadomienia testowe</string>
+    <string name="reminders_notifications_blocked">Powiadomienia są zablokowane w ustawieniach Androida.</string>
+    <string name="reminders_channel_blocked">Kanał %1$s jest zablokowany w ustawieniach Androida.</string>
+    <string name="reminders_test_sent_channel">Wysłano test: %1$s. Ustawienia Androida mogą go wyciszyć lub zablokować.</string>
+    <string name="reminders_add_title">Dodaj przypomnienie</string>
+    <string name="reminders_update_title">Edytuj przypomnienie</string>
+    <string name="reminders_expanded">Rozwinięte</string>
+    <string name="reminders_collapsed">Zwinięte</string>
 </resources>

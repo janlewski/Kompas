@@ -468,4 +468,27 @@
     <string name="reminders_delete_action">Delete reminder at %1$s, %2$s</string>
     <string name="reminders_important_later">The Important medication channel becomes available when a medication is marked Important.</string>
     <string name="reminders_test_sent">Test sent. Android settings may silence or block it.</string>
+    <string name="reminders_checkins_heading">Check-in reminders</string>
+    <string name="reminders_active">Reminder on</string>
+    <string name="reminders_paused">Reminder off</string>
+    <string name="reminders_summary_suppress">Check-ins: hidden during quiet hours</string>
+    <string name="reminders_summary_defer">Check-ins: delivered at the end</string>
+    <string name="reminders_summary_silent">Medication: delivered silently, at the scheduled time</string>
+    <string name="reminders_summary_normal">Medication: delivered as usual, at the scheduled time</string>
+    <string name="reminders_quiet_off_detail">Check-in reminders follow their scheduled times.</string>
+    <string name="reminders_med_settings_heading">Medication notification settings</string>
+    <string name="reminders_med_settings_summary">Snooze: %1$d min</string>
+    <string name="reminders_hide_med_settings">Hide medication settings</string>
+    <string name="reminders_show_med_settings">Edit medication settings</string>
+    <string name="reminders_save_snooze">Save snooze length</string>
+    <string name="reminders_test_intro">Check whether Android can show each kind of notification.</string>
+    <string name="reminders_hide_tests">Hide tests</string>
+    <string name="reminders_show_tests">Show test notifications</string>
+    <string name="reminders_notifications_blocked">Notifications are blocked in Android settings.</string>
+    <string name="reminders_channel_blocked">%1$s is blocked in Android settings.</string>
+    <string name="reminders_test_sent_channel">Test sent: %1$s. Android settings may silence or block it.</string>
+    <string name="reminders_add_title">Add reminder</string>
+    <string name="reminders_update_title">Edit reminder</string>
+    <string name="reminders_expanded">Expanded</string>
+    <string name="reminders_collapsed">Collapsed</string>
 </resources>
