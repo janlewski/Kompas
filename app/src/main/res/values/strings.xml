@@ -425,4 +425,19 @@
     <string name="history_current_status">Current status: %1$s</string>
     <string name="history_choose_status">Choose a status</string>
     <string name="history_time_taken">Time taken</string>
+    <string name="meds_today">Today’s doses</string>
+    <string name="meds_no_doses">No doses scheduled today.</string>
+    <string name="meds_as_needed">As needed</string>
+    <string name="meds_list">Medications</string>
+    <string name="meds_more">More options</string>
+    <string name="meds_stopped">Stopped</string>
+    <string name="meds_stop_confirm">Stop this medication from today? Existing dose records will be kept.</string>
+    <string name="meds_archive_confirm">Move this medication to Archived? Its history will be kept.</string>
+    <string name="meds_taken_time">Taken at %1$s · change time</string>
+    <string name="meds_edit">Edit medication</string>
+    <string name="meds_remove_time">Remove %1$s</string>
+    <string name="meds_add_time">Add time</string>
+    <string name="meds_days">Days of the week</string>
+    <string name="meds_effective_date">Effective from %1$s</string>
+    <string name="meds_importance">Importance</string>
 </resources>

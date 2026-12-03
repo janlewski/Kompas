@@ -128,17 +128,20 @@ class MedicationRepository(private val db: suspend () -> AppDatabase) : Medicati
         }
     }
 
-    override suspend fun saveMedication(medication: Medication, version: ScheduleVersion) {
+    override suspend fun saveMedication(medication: Medication, version: ScheduleVersion) = saveVersions(medication, listOf(version))
+
+    override suspend fun saveVersions(medication: Medication, versions: List<ScheduleVersion>) {
+        if (versions.isEmpty()) return
         val database = db()
         database.withTransaction {
             database.medicationDao().upsert(medication.toEntity())
-            database.medicationDao().insertVersion(version.toEntity())
-            if (version.times.isNotEmpty()) {
-                database.medicationDao().insertTimes(
-                    version.times.map { ScheduleTimeEntity(version.id, it.toString()) },
-                )
+            versions.forEach { version ->
+                database.medicationDao().insertVersion(version.toEntity())
+                if (version.times.isNotEmpty()) {
+                    database.medicationDao().insertTimes(version.times.map { ScheduleTimeEntity(version.id, it.toString()) })
+                }
             }
-            regenerate(database, medication.id, LocalDate.now(), ZoneId.systemDefault())
+            regenerate(database, medication.id, LocalDate.now(), ZoneId.systemDefault(), maxOf(LocalDate.now(), versions.minOf { it.effectiveFromDate }))
         }
     }
 
@@ -172,21 +175,32 @@ class MedicationRepository(private val db: suspend () -> AppDatabase) : Medicati
         }
     }
 
-    private suspend fun regenerate(database: AppDatabase, medicationId: String, today: LocalDate, zone: ZoneId) {
+    private suspend fun regenerate(
+        database: AppDatabase, medicationId: String, today: LocalDate, zone: ZoneId,
+        from: LocalDate = today,
+    ) {
         val versions = database.medicationDao().versions(medicationId).map { version ->
             version.toModel(database.medicationDao().times(version.id).map { LocalTime.parse(it.localTime) })
         }
         val generated = OccurrenceGenerator.plan(versions, today, zone)
         val protected = database.medicationDao().occurrenceIdsWithEvents().toSet()
-        val window = OccurrenceGenerator.window(today)
-        val existing = database.medicationDao().plannedFrom(medicationId, window.start.toString())
+        val existing = database.medicationDao().plannedFrom(medicationId, from.toString())
+        val preserved = existing.filter { it.id in protected || Instant.ofEpochMilli(it.scheduledAtUtc).isBefore(Instant.now()) }
+        val preservedSlots = preserved.map { it.localDate to it.localTime }.toSet()
+        val versionById = versions.associateBy { it.id }
+        val replacement = generated.filter { occurrence ->
+            val version = versionById.getValue(occurrence.scheduleVersionId)
+            (version.versionNo == 1 || !occurrence.scheduledAtUtc.isBefore(version.createdAtUtc)) &&
+                !occurrence.localDate.isBefore(from) &&
+                (occurrence.localDate.toString() to occurrence.localTime.toString()) !in preservedSlots
+        }
         val cancel = OccurrenceGenerator.idsToCancel(
             existing.map { it.id }.toSet(),
-            generated.map { it.id }.toSet(),
-            protected,
+            replacement.map { it.id }.toSet(),
+            preserved.map { it.id }.toSet(),
         )
         cancel.forEach { database.medicationDao().cancelOccurrence(it) }
-        generated.filter { it.id !in protected }.forEach { database.medicationDao().upsertOccurrence(it.toEntity()) }
+        replacement.forEach { database.medicationDao().upsertOccurrence(it.toEntity()) }
     }
 }
 

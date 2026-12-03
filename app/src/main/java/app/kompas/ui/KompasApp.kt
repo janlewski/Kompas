@@ -83,6 +83,7 @@ import app.kompas.ui.nav.JUST_NOW_SECONDS
 import app.kompas.ui.nav.checkInLine
 import app.kompas.ui.notify.NotificationPermissionPrompt
 import app.kompas.ui.setup.SetupScreen
+import app.kompas.ui.medications.MedsScreen
 import app.kompas.ui.history.HistoryRoute
 import app.kompas.ui.today.TodayRoute
 import app.kompas.ui.today.rememberZonedNow
@@ -291,60 +292,6 @@ private fun TrendsScreen(container: AppContainer) {
         Text(stringResource(R.string.show_table))
         body.forEach { Text(it) }
         Text(stringResource(R.string.chart_summary, physical, summary))
-    }
-}
-
-@Composable
-private fun MedsScreen(container: AppContainer) {
-    var name by remember { mutableStateOf("") }
-    var amount by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
-    var meds by remember { mutableStateOf(listOf<String>()) }
-    val nameError = stringResource(R.string.error_name)
-    val doseError = stringResource(R.string.error_dose)
-    val timeError = stringResource(R.string.error_times)
-    val dayError = stringResource(R.string.error_days)
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { meds = container.medications.medications().map { it.name } }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (meds.isEmpty()) Text(stringResource(R.string.meds_empty)) else meds.forEach { Text(it) }
-        Text(stringResource(R.string.add_medication), style = MaterialTheme.typography.titleMedium)
-        OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.field_name)) }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.field_dose)) }, modifier = Modifier.fillMaxWidth())
-        Text(stringResource(R.string.med_disclaimer))
-        NotificationPermissionPrompt(container)
-        error?.let { Text(it) }
-        Button(onClick = {
-            scope.launch {
-                val problems = ScheduleRules.validate(name, amount.ifBlank { null }, listOf(LocalTime.of(8, 0)), WeekMask.ALL_DAYS, null, true)
-                if (problems.isNotEmpty()) {
-                    error = when {
-                        app.kompas.domain.medication.ScheduleProblem.DOSE_AMOUNT in problems -> doseError
-                        app.kompas.domain.medication.ScheduleProblem.TIMES in problems -> timeError
-                        app.kompas.domain.medication.ScheduleProblem.DAYS in problems -> dayError
-                        else -> nameError
-                    }
-                    return@launch
-                }
-                val zone = container.zones.zoneId()
-                container.saveSchedule.create(
-                    name, null, null,
-                    ScheduleVersion(
-                        id = UUID.randomUUID().toString(), medicationId = "", versionNo = 1,
-                        effectiveFromDate = LocalDate.now(zone), kind = ScheduleKind.SCHEDULED,
-                        doseAmount = amount.ifBlank { null }, doseUnit = null, daysOfWeekMask = WeekMask.ALL_DAYS,
-                        zonePolicy = ZonePolicy.FOLLOW_DEVICE, fixedZoneId = null, importance = MedImportance.STANDARD,
-                        instructions = null, createdAtUtc = Instant.EPOCH, times = listOf(LocalTime.of(8, 0)),
-                    ),
-                )
-                container.scheduler.reconcile("med")
-                meds = container.medications.medications().map { it.name }
-                name = ""
-                amount = ""
-                error = null
-            }
-        }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_save)) }
-        Text(stringResource(R.string.outcome_none))
     }
 }
 

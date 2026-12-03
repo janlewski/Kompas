@@ -431,4 +431,19 @@
     <string name="history_current_status">Obecny status: %1$s</string>
     <string name="history_choose_status">Wybierz status</string>
     <string name="history_time_taken">Godzina przyjęcia</string>
+    <string name="meds_today">Dzisiejsze dawki</string>
+    <string name="meds_no_doses">Brak dawek zaplanowanych na dziś.</string>
+    <string name="meds_as_needed">W razie potrzeby</string>
+    <string name="meds_list">Leki</string>
+    <string name="meds_more">Więcej opcji</string>
+    <string name="meds_stopped">Zakończono</string>
+    <string name="meds_stop_confirm">Zakończyć ten lek od dziś? Dotychczasowe zapisy dawek zostaną zachowane.</string>
+    <string name="meds_archive_confirm">Przenieść lek do archiwum? Jego historia zostanie zachowana.</string>
+    <string name="meds_taken_time">Wzięto o %1$s · zmień godzinę</string>
+    <string name="meds_edit">Edytuj lek</string>
+    <string name="meds_remove_time">Usuń %1$s</string>
+    <string name="meds_add_time">Dodaj godzinę</string>
+    <string name="meds_days">Dni tygodnia</string>
+    <string name="meds_effective_date">Obowiązuje od %1$s</string>
+    <string name="meds_importance">Ważność</string>
 </resources>
