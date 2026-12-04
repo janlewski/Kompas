@@ -159,7 +159,7 @@ class AppShellTest {
             reminders = { ScreenMarker("reminders-screen") },
             status = { ScreenMarker("status-screen") },
             backup = { ScreenMarker("backup-screen") },
-            settings = { ScreenMarker("settings-screen") },
+            settings = { _, _, _ -> ScreenMarker("settings-screen") },
             help = { ScreenMarker("help-screen") },
         )
     }

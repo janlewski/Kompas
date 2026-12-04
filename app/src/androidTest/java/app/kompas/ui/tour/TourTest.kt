@@ -49,7 +49,7 @@ class TourTest {
                         onTourOffered = { offered.value = true },
                         dateLine = "", checkInLine = "",
                         today = { FakeToday() }, history = {}, trends = {}, meds = {}, reminders = {},
-                        status = {}, backup = {}, settings = { replay -> TextButtonReplay(replay) }, help = {},
+                        status = {}, backup = {}, settings = { _, replay, _ -> TextButtonReplay(replay) }, help = {},
                     )
                 }
             }

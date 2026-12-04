@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -76,7 +77,7 @@ fun AppNavHost(
     reminders: @Composable () -> Unit,
     status: @Composable () -> Unit,
     backup: @Composable () -> Unit,
-    settings: @Composable (() -> Unit) -> Unit,
+    settings: @Composable (AppDestination, () -> Unit, (AppDestination) -> Unit) -> Unit,
     help: @Composable () -> Unit,
     navController: NavHostController = rememberNavController(),
 ) {
@@ -183,7 +184,11 @@ fun AppNavHost(
                         composable(AppDestination.Reminders.route) { reminders() }
                         composable(AppDestination.Status.route) { status() }
                         composable(AppDestination.Backup.route) { backup() }
-                        composable(AppDestination.Settings.route) { settings { open(AppDestination.Help) } }
+                        listOf(AppDestination.Settings, AppDestination.Look, AppDestination.SettingsTiles,
+                            AppDestination.SettingsPresets, AppDestination.SettingsHelp,
+                            AppDestination.SettingsAbout, AppDestination.SettingsDelete).forEach { page ->
+                            composable(page.route) { settings(page, { open(AppDestination.Help) }, ::open) }
+                        }
                         composable(AppDestination.Help.route) { help() }
                     }
                 }
@@ -248,7 +253,7 @@ private fun AmbientWash() {
                 .size(280.dp)
                 .align(Alignment.TopEnd)
                 .offset(x = 40.dp, y = (-60).dp)
-                .blur(46.dp)
+                .blur(46.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
                 .background(colors.ambientA, CircleShape),
         )
         Box(
@@ -256,7 +261,7 @@ private fun AmbientWash() {
                 .size(300.dp)
                 .align(Alignment.BottomStart)
                 .offset(x = (-40).dp, y = 80.dp)
-                .blur(50.dp)
+                .blur(50.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
                 .background(colors.ambientB, CircleShape),
         )
     }

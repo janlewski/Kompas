@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 import app.kompas.domain.model.ThemePref
 import app.kompas.ui.material.KompasMaterial
+import app.kompas.ui.material.MaterialChoice
 import app.kompas.ui.material.LocalKompasMaterial
 import app.kompas.ui.material.rememberIncreasedContrast
 import app.kompas.ui.material.rememberResolvedMaterial
@@ -27,6 +28,7 @@ fun KompasTheme(
     dynamicColor: Boolean = false,
     highContrast: Boolean = false,
     material: KompasMaterial? = null,
+    materialChoice: MaterialChoice = MaterialChoice.Auto,
     content: @Composable () -> Unit,
 ) {
     val dark = when (theme) {
@@ -46,6 +48,7 @@ fun KompasTheme(
     val increasedContrast = rememberIncreasedContrast(highContrast)
     val scheme = if (increasedContrast) base.withHighContrast() else base
     val resolvedMaterial = material ?: rememberResolvedMaterial(
+        choice = materialChoice,
         contrastOverride = if (increasedContrast) 1f else 0f,
     )
     val kompasColors = if (dark) kompasDarkColors else kompasLightColors

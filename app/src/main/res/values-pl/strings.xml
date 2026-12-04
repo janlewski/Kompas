@@ -257,7 +257,7 @@
     <string name="theme_system">Systemowy</string>
     <string name="theme_light">Jasny</string>
     <string name="theme_dark">Ciemny</string>
-    <string name="settings_tiles">Kafelki</string>
+    <string name="settings_tiles">Kafelki Dzisiaj</string>
     <string name="settings_same">Tak jak ostatnio</string>
     <string name="settings_trends">Trendy</string>
     <string name="settings_presets">Presety snu (minuty, po przecinku)</string>
@@ -561,4 +561,37 @@
     <string name="trends_week_minmax">Najmniej: %1$s · najwięcej: %2$s</string>
     <string name="trends_week_count">%1$s — liczba dni: %2$d</string>
     <plurals name="trends_coverage"><item quantity="one">Wpisy w %1$d z %2$d dnia</item><item quantity="few">Wpisy w %1$d z %2$d dni</item><item quantity="many">Wpisy w %1$d z %2$d dni</item><item quantity="other">Wpisy w %1$d z %2$d dnia</item></plurals>
+    <string name="look_title">Wygląd</string>
+    <string name="look_glass">Płynne szkło</string>
+    <string name="look_glass_desc">Matowe paski i arkusze. Przyciski i wybory zostają pełne.</string>
+    <string name="look_glass_unsupported">Ten telefon używa pełnego wyglądu (wymaga Androida 12 lub nowszego).</string>
+    <string name="look_glass_available">Szkło jest dostępne na tym telefonie.</string>
+    <string name="look_glass_lowram">Ten telefon zaczyna z pełnym wyglądem. Możesz włączyć szkło.</string>
+    <string name="look_glass_contrast">Pełny wygląd, gdy wysoki kontrast jest włączony.</string>
+    <string name="look_glass_power">Pełny wygląd, gdy oszczędzanie baterii jest włączone.</string>
+    <string name="look_glass_blur">Pełny wygląd, gdy systemowe rozmycie jest niedostępne.</string>
+    <string name="look_hc">Wysoki kontrast (systemowy)</string>
+    <string name="look_hc_desc">Gdy jest włączony, Kompas używa pełnego wyglądu. Dotknij, aby otworzyć ustawienia dostępności.</string>
+    <string name="look_dynamic">Kolory z tapety</string>
+    <string name="look_dynamic_desc">Gdy wyłączone, wszędzie używane jest indygo Kompasu.</string>
+    <string name="look_dynamic_note">Tapeta może nadać czerwony lub zielony akcent. Kompas nigdy nie ocenia samopoczucia kolorem.</string>
+    <string name="settings_presets_title">Presety snu</string>
+    <string name="settings_presets_explain">Wpisz do czterech wartości w minutach, oddzielonych przecinkami (0–1440).</string>
+    <string name="settings_presets_invalid">Wpisz od jednej do czterech różnych liczb całkowitych od 0 do 1440.</string>
+    <string name="settings_about">O aplikacji</string>
+    <string name="settings_on">Włączone</string>
+    <string name="settings_off">Wyłączone</string>
+    <string name="settings_preset_values">%1$s min</string>
+    <string name="settings_reminders_summary">Przypomnienia i godziny ciszy</string>
+    <string name="settings_status_summary">Uprawnienia i dostarczanie</string>
+    <string name="settings_backup_summary">Eksport lub przywracanie</string>
+    <string name="settings_tiles_summary">Włączono %1$d z 5</string>
+    <string name="settings_help_summary">Przewodnik i numery pomocy</string>
+    <string name="settings_help_title">Pomoc</string>
+    <string name="settings_delete_summary">Usuń dane, klucze, alarmy i powiadomienia</string>
+    <string name="settings_delete_confirm_title">Usunąć wszystkie dane?</string>
+    <string name="settings_delete_confirm_body">To trwale usunie dane i przywróci ekran konfiguracji.</string>
+    <string name="settings_quick_summary">Wybierz ocenę, którą można zapisać z powiadomienia.</string>
+    <string name="look_open_accessibility">Otwórz ustawienia dostępności</string>
+    <string name="settings_presets_saved">Zapisano presety snu</string>
 </resources>

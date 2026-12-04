@@ -67,6 +67,7 @@ import app.kompas.export.writeExport
 import app.kompas.platform.notify.Channels
 import app.kompas.ui.keyloss.DatabaseProblemScreen
 import app.kompas.ui.nav.AppNavHost
+import app.kompas.ui.settings.SettingsRoute
 import app.kompas.ui.nav.CheckInLine
 import app.kompas.ui.nav.JUST_NOW_SECONDS
 import app.kompas.ui.nav.checkInLine
@@ -189,7 +190,7 @@ private fun Shell(container: AppContainer) {
         reminders = { RemindersScreen(container) },
         status = { StatusScreen(container) },
         backup = { BackupScreen(container) },
-        settings = { replay -> SettingsScreen(container, replay) },
+        settings = { page, replay, open -> SettingsRoute(container, page, replay, open) },
         help = { HelpScreen() },
     )
 }
@@ -282,39 +283,6 @@ private fun backupService(container: AppContainer, context: android.content.Cont
         appVersion = BuildConfig.VERSION_NAME,
         appLanguage = language,
     )
-}
-
-@Composable
-private fun SettingsScreen(container: AppContainer, onReplayTour: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    var deleteText by remember { mutableStateOf("") }
-    val word = stringResource(R.string.delete_word)
-    val context = LocalContext.current
-    var licenses by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) {
-        licenses = context.assets.open("THIRD_PARTY_NOTICES.txt").bufferedReader().readText()
-    }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.settings_language))
-        TextButton(onClick = { scope.launch { container.prefs.setLanguage(AppLanguage.SYSTEM) } }) { Text(stringResource(R.string.language_system)) }
-        TextButton(onClick = { scope.launch { container.prefs.setLanguage(AppLanguage.PL) } }) { Text(stringResource(R.string.language_pl)) }
-        TextButton(onClick = { scope.launch { container.prefs.setLanguage(AppLanguage.EN) } }) { Text(stringResource(R.string.language_en)) }
-        Text(stringResource(R.string.settings_theme))
-        TextButton(onClick = { scope.launch { container.prefs.setTheme(ThemePref.SYSTEM) } }) { Text(stringResource(R.string.theme_system)) }
-        TextButton(onClick = { scope.launch { container.prefs.setTheme(ThemePref.LIGHT) } }) { Text(stringResource(R.string.theme_light)) }
-        TextButton(onClick = { scope.launch { container.prefs.setTheme(ThemePref.DARK) } }) { Text(stringResource(R.string.theme_dark)) }
-        Text(stringResource(R.string.help_title))
-        TextButton(onClick = onReplayTour) { Text(stringResource(R.string.tour_replay)) }
-        Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME))
-        Text(stringResource(R.string.about_statement))
-        Text(stringResource(R.string.licenses))
-        Text(licenses)
-        Text(stringResource(R.string.delete_all_hint))
-        OutlinedTextField(deleteText, { deleteText = it }, modifier = Modifier.fillMaxWidth())
-        Button(onClick = { if (deleteText == word) scope.launch { container.deleteAll() } }, enabled = deleteText == word) {
-            Text(stringResource(R.string.delete_all))
-        }
-    }
 }
 
 @Composable

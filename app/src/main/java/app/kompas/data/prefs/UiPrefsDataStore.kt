@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.kompas.domain.model.AppLanguage
 import app.kompas.domain.model.ThemePref
+import app.kompas.ui.material.MaterialChoice
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -18,6 +19,20 @@ private val Context.uiPrefsDataStore by preferencesDataStore(name = "ui_prefs")
 data class SetupDraft(val page: Int, val reminder: Int)
 
 class UiPrefs(private val context: Context) {
+    val material: Flow<MaterialChoice> = context.uiPrefsDataStore.data.map {
+        when (it[MATERIAL]) {
+            "glass" -> MaterialChoice.Glass
+            "solid" -> MaterialChoice.Solid
+            else -> MaterialChoice.Auto
+        }
+    }
+    val wallpaperColors: Flow<Boolean> = context.uiPrefsDataStore.data.map { it[WALLPAPER_COLORS] == true }
+    suspend fun setMaterial(choice: MaterialChoice) {
+        context.uiPrefsDataStore.edit { it[MATERIAL] = choice.name.lowercase() }
+    }
+    suspend fun setWallpaperColors(enabled: Boolean) {
+        context.uiPrefsDataStore.edit { it[WALLPAPER_COLORS] = enabled }
+    }
     val language: Flow<AppLanguage> = context.uiPrefsDataStore.data.map { prefs ->
         when (prefs[LANGUAGE]) {
             "pl" -> AppLanguage.PL
@@ -85,6 +100,8 @@ class UiPrefs(private val context: Context) {
     }
 
     companion object {
+        private val MATERIAL = stringPreferencesKey("material")
+        private val WALLPAPER_COLORS = booleanPreferencesKey("wallpaper_colors")
         private val LANGUAGE: Preferences.Key<String> = stringPreferencesKey("app_language")
         private val THEME: Preferences.Key<String> = stringPreferencesKey("theme")
         private val SETUP_COMPLETED = booleanPreferencesKey("setupCompleted")

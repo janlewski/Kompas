@@ -155,17 +155,19 @@ class AppContainer(
 
     fun start() {
         appScope.launch {
-            val opened = database.open()
-            _dbState.value = when (opened) {
-                is AppResult.Ok -> AppResult.Ok(Unit)
-                is AppResult.Err -> opened
-            }
-            if (opened is AppResult.Ok) {
-                val important = medications.medications().any { med ->
-                    medications.versions(med.id).any { it.importance == app.kompas.domain.model.MedImportance.IMPORTANT }
+            withRestoreGuard {
+                val opened = database.open()
+                _dbState.value = when (opened) {
+                    is AppResult.Ok -> AppResult.Ok(Unit)
+                    is AppResult.Err -> opened
                 }
-                Channels.ensure(context, important)
-                scheduler.reconcile("start")
+                if (opened is AppResult.Ok) {
+                    val important = medications.medications().any { med ->
+                        medications.versions(med.id).any { it.importance == app.kompas.domain.model.MedImportance.IMPORTANT }
+                    }
+                    Channels.ensure(context, important)
+                    scheduler.reconcile("start")
+                }
             }
         }
     }
@@ -192,13 +194,23 @@ class AppContainer(
     }
 
     suspend fun deleteAll() = withRestoreGuard {
-        runCatching { cancelRegisteredAlarms() }
-        NotificationManagerCompat.from(context).cancelAll()
-        runCatching { database.closeAndDrop() }
-        context.deleteDatabase(DbKeyManager.DATABASE_NAME)
-        keyManager.deleteKeyMaterial()
-        prefs.clear()
-        _dbState.value = null
+        scheduler.exclusive {
+            cancelRegisteredAlarms()
+            NotificationManagerCompat.from(context).cancelAll()
+            _dbState.value = null
+            database.closeAndDrop()
+            val databaseFile = context.getDatabasePath(DbKeyManager.DATABASE_NAME)
+            check(!databaseFile.exists() || context.deleteDatabase(DbKeyManager.DATABASE_NAME))
+            val stagedFile = context.getDatabasePath(RestoreSwap.TEMP_NAME)
+            check(!stagedFile.exists() || context.deleteDatabase(RestoreSwap.TEMP_NAME))
+            listOf("-wal.restore-old", "-shm.restore-old").forEach { suffix ->
+                val old = File(databaseFile.path + suffix)
+                check(!old.exists() || old.delete())
+            }
+            keyManager.deleteKeyMaterial()
+            prefs.clear()
+            prefs.migrateSetup()
+        }
         start()
     }
 
@@ -218,6 +230,7 @@ class AppContainer(
             )
             if (pending != null) {
                 context.getSystemService(AlarmManager::class.java).cancel(pending)
+                pending.cancel()
             }
         }
     }
