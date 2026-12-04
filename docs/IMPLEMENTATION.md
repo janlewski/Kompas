@@ -1013,8 +1013,8 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 23 | Status | ✅ | — |
 | 24 | Analytics domain | ✅ | — |
 | 25 | Trends | ✅ | — |
-| 26 | Settings and Look | 🟡 | Look, tiles, presets, quick-rate picker, locale < 33 (I7) |
-| 27 | Quick-rate (optional) | 🟡 | settings control |
+| 26 | Settings and Look | 🟡 | Implemented; API 30 language verification remains outstanding |
+| 27 | Quick-rate (optional) | 🟡 | broader quick-rate validation |
 | 28 | Hardening | 🟡 | Scanner, PL review, SQLCipher log target, test matrix, design QA |
 
 **Totals:** 18 done, 10 partial, 0 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
@@ -1022,7 +1022,7 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 **Next agent:** read this status block, then continue with the next requested task. `docs/DESIGN.md` is the UI source of truth. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
 
 **Next steps (in this order):**
-1. Continue with **25, 26**, and the spikes' write-ups (5, 19).
+1. Verify Task 26 language on API 30 when an emulator is available, then continue with the remaining requested tasks and spikes' write-ups (5, 19).
 
 ### Task 1: Project skeleton — ✅ done (build not verified by review)
 **Goal:** an empty Compose M3 app that builds, with the version catalog and the DI decision.
@@ -1298,15 +1298,17 @@ Validation (API 35 emulator, 2026-12-03): focused status tests passed; the full 
 
 Validation (API 35 emulator, 2026-12-04): Trends table interaction passed; the History and Medication test classes passed 6/6 on a separate rerun, without proving the earlier failures resolved. The full instrumented suite was not rerun. Manual layout review covered the empty Trends screen at 100% and 200% font. Accessibility Scanner, complete language/material combinations and device performance measurements remain open.
 
-### Task 26: Settings and Settings → Look — 🟡 partial
+### Task 26: Settings and Settings → Look — 🟡 verification pending
 **Goal:** settings list, Look options, language, and delete-all-data.
 **Files:** `ui/settings/*`, `ui/settings/LookScreen.kt`, `data/repo/SettingsRepository.kt`, `res/xml/locales_config.xml`, strings (DESIGN §10.8)
-- [ ] Settings list per DESIGN §6.5: Look, Language, Today tiles, Same as last time, Sleep presets, Reminders, Notification status, Backup, Help, About, Delete all data.
-- [ ] Look per DESIGN §2.6: the Liquid glass switch (disabled with an explanation below API 31, forced-solid note when applicable), high-contrast status, Theme System/Light/Dark, Wallpaper colours **off by default** (with the red/green note), Language System/Polski/English via `setApplicationLocales`, and Replay the tour.
-- [ ] Every change applies immediately without moving the layout.
-- [ ] Delete all data removes the DB, the key blob and the alias, cancels alarms and notifications, and returns to Setup page 1 (test).
+- [x] Settings list per DESIGN §6.5: Look, Language, Today tiles, Same as last time, Sleep presets, Reminders, Notification status, Backup, Help, About, Delete all data.
+- [x] Look per DESIGN §2.6: the Liquid glass switch (disabled with an explanation below API 31, forced-solid note when applicable), high-contrast status, Theme System/Light/Dark, Wallpaper colours **off by default** (with the red/green note), Language System/Polski/English via `setApplicationLocales`, and Replay the tour.
+- [x] Every change applies immediately without moving the layout.
+- [x] Delete all data removes the DB, the key blob and the alias, cancels alarms and notifications, and returns to Setup page 1 (test).
 - [ ] *(review 2026-11-26)* Per-app language works on API 26–32: use `AppCompatActivity` + `AppLocalesMetadataHolderService` (`autoStoreLocales=true`) or apply the locale manually. Verified on an API 30 emulator.
-- [ ] *(review)* The quick-rate dimension picker (Task 27) lives here.
+- [x] *(review)* The quick-rate dimension picker (Task 27) lives here.
+
+Validation (API 35 emulator, 2026-12-04): Settings, deletion, and large-font material tests passed. Manual review covered Settings and Look in English and Polish, the Polish solid Look at 200% font, and the repaired glass wash. The full instrumented run stopped after a test-process crash in Reminders; Medication's previously reported ambiguous Edit selector recurred, while History's 730-day test passed. Reminders and Medication passed in separate reruns. API 30 language verification and Accessibility Scanner remain outstanding; frame timing and low-end SQLCipher open time remain unmeasured.
 
 ### Task 27 (optional): Notification quick-rate — 🟡 partial
 **Goal:** rate one dimension straight from the check-in notification.

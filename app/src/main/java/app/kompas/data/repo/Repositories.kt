@@ -229,6 +229,15 @@ class ReminderRepository(private val db: suspend () -> AppDatabase) {
 class SettingsRepository(private val db: suspend () -> AppDatabase) {
     suspend fun get(): AppSettings = db().settingsDao().get()?.toModel() ?: AppSettings()
 
+    fun observe(): Flow<AppSettings> = flow {
+        emitAll(db().settingsDao().observe().map { it?.toModel() ?: AppSettings() })
+    }
+    suspend fun setTiles(mask: Int) = db().settingsDao().setTiles(mask)
+    suspend fun setTile(bit: Int, enabled: Boolean) = db().settingsDao().setTile(bit, enabled)
+    suspend fun setSameAsLast(enabled: Boolean) = db().settingsDao().setSameAsLast(enabled)
+    suspend fun setSleepPresets(presets: List<Int>) = db().settingsDao().setSleepPresets(presets.joinToString(","))
+    suspend fun setQuickRate(dimension: app.kompas.domain.model.QuickRateDimension) = db().settingsDao().setQuickRate(dimension.name)
+
     suspend fun save(settings: AppSettings) {
         db().settingsDao().upsert(settings.toEntity())
     }

@@ -224,6 +224,24 @@ interface SettingsDao {
     @Query("SELECT * FROM app_settings WHERE id = 1")
     suspend fun get(): AppSettingsEntity?
 
+    @Query("SELECT * FROM app_settings WHERE id = 1")
+    fun observe(): Flow<AppSettingsEntity?>
+
+    @Query("UPDATE app_settings SET enabledTilesMask = :mask WHERE id = 1")
+    suspend fun setTiles(mask: Int)
+
+    @Query("UPDATE app_settings SET enabledTilesMask = CASE WHEN :enabled THEN (enabledTilesMask | :bit) ELSE (enabledTilesMask & ~:bit) END WHERE id = 1")
+    suspend fun setTile(bit: Int, enabled: Boolean)
+
+    @Query("UPDATE app_settings SET sameAsLastEnabled = :enabled WHERE id = 1")
+    suspend fun setSameAsLast(enabled: Boolean)
+
+    @Query("UPDATE app_settings SET sleepPresetMinutes = :presets WHERE id = 1")
+    suspend fun setSleepPresets(presets: String)
+
+    @Query("UPDATE app_settings SET quickRateDimension = :dimension WHERE id = 1")
+    suspend fun setQuickRate(dimension: String)
+
     @Upsert
     suspend fun upsert(entity: AppSettingsEntity)
 

@@ -43,7 +43,7 @@ fun rememberResolvedMaterial(
 }
 
 @Composable
-private fun rememberPowerSave(context: Context): Boolean {
+fun rememberPowerSave(context: Context): Boolean {
     val manager = remember(context) { context.getSystemService(PowerManager::class.java) }
     var enabled by remember { mutableStateOf(manager.isPowerSaveMode) }
     DisposableEffect(context, manager) {
@@ -91,7 +91,7 @@ private fun rememberSystemContrast(context: Context): Float {
 }
 
 @Composable
-private fun rememberBlurEffectsEnabled(context: Context): Boolean {
+fun rememberBlurEffectsEnabled(context: Context): Boolean {
     if (Build.VERSION.SDK_INT < 31) return false
     val manager = remember(context) { context.getSystemService(WindowManager::class.java) }
     var enabled by remember { mutableStateOf(manager.isCrossWindowBlurEnabled) }

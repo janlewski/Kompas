@@ -422,13 +422,14 @@ If a target is hidden because its tile is off, skip that step silently and renum
 - Empty state: `meds_empty` + `[Add medication]`.
 
 ### 6.5 Settings and Settings → Look
-- Settings is a list of 56 dp rows, each a title with a value line: Look, Language, Today tiles, Same as last time, Sleep presets, Reminders, Notification status, Backup, Help, About, Delete all data. Reached from the Today menu.
+- Settings uses rows at least 64 dp tall, each with a title and value line: Look, Language, Today tiles, Same as last time, Sleep presets, Reminders, Notification status, Backup, Help, About, Delete all data. Reached from the Today menu.
 - **Look** follows §2.6:
   - Group 1 has Liquid glass and High contrast status.
   - Then the **Theme** chips and the **Wallpaper colours** switch.
   - Then the **Language** chips.
   - Then **Help → Replay the tour**.
 - Changing the material, theme or language redraws immediately, and the layout does not move.
+- The Settings list also contains the quick-rate dimension picker. Sleep presets are edited as one to four distinct minute values (0–1440); valid edits apply immediately. Wallpaper colours show the red/green explanation regardless of the current accent.
 
 ---
 
@@ -711,7 +712,7 @@ Note: `trends_worse` says "lower", not "worse", on purpose. That keeps the wordi
 | `theme_light` | Light | Jasny |
 | `theme_dark` | Dark | Ciemny |
 | `look_dynamic` | Wallpaper colours | Kolory z tapety |
-| `look_dynamic_desc` | Off: Kompas indigo everywhere. | Wyłączone: wszędzie indygo Kompasu. |
+| `look_dynamic_desc` | When off, Kompas uses indigo everywhere. | Gdy wyłączone, wszędzie używane jest indygo Kompasu. |
 | `look_dynamic_redgreen_note` | Your wallpaper gives a red or green accent. Kompas never uses colour to judge how you feel. | Tapeta daje czerwony lub zielony akcent. Kompas nigdy nie ocenia samopoczucia kolorem. |
 | `look_language` | Language | Język |
 | `lang_system` | System | Systemowy |

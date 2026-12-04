@@ -16,6 +16,12 @@ enum class AppDestination(
     Status("status", R.string.menu_status, false),
     Backup("backup", R.string.menu_backup, false),
     Settings("settings", R.string.menu_settings, false),
+    Look("look", R.string.look_title, false),
+    SettingsTiles("settings_tiles", R.string.settings_tiles, false),
+    SettingsPresets("settings_presets", R.string.settings_presets_title, false),
+    SettingsHelp("settings_help", R.string.settings_help_title, false),
+    SettingsAbout("settings_about", R.string.settings_about, false),
+    SettingsDelete("settings_delete", R.string.delete_all, false),
     Help("help", R.string.menu_help_tour, false),
     ;
 

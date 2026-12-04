@@ -257,7 +257,7 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="settings_tiles">Tiles</string>
+    <string name="settings_tiles">Today tiles</string>
     <string name="settings_same">Same as last time</string>
     <string name="settings_trends">Trends</string>
     <string name="settings_presets">Sleep presets (minutes, comma separated)</string>
@@ -555,4 +555,37 @@
     <string name="trends_week_minmax">Lowest: %1$s · highest: %2$s</string>
     <string name="trends_week_count">%1$s: %2$d days</string>
     <plurals name="trends_coverage"><item quantity="one">Entries on %1$d of %2$d day</item><item quantity="other">Entries on %1$d of %2$d days</item></plurals>
+    <string name="look_title">Look</string>
+    <string name="look_glass">Liquid glass</string>
+    <string name="look_glass_desc">Frosted bars and sheets. Buttons and choices stay solid.</string>
+    <string name="look_glass_unsupported">This phone draws the solid look (needs Android 12 or newer).</string>
+    <string name="look_glass_available">Glass is available on this phone.</string>
+    <string name="look_glass_lowram">This phone starts with the solid look. You can turn glass on.</string>
+    <string name="look_glass_contrast">Solid while high contrast is on.</string>
+    <string name="look_glass_power">Solid while battery saver is on.</string>
+    <string name="look_glass_blur">Solid while system blur is unavailable.</string>
+    <string name="look_hc">High contrast (system)</string>
+    <string name="look_hc_desc">When on, Kompas always draws the solid look. Tap to open accessibility settings.</string>
+    <string name="look_dynamic">Wallpaper colours</string>
+    <string name="look_dynamic_desc">When off, Kompas uses indigo everywhere.</string>
+    <string name="look_dynamic_note">Your wallpaper may give a red or green accent. Kompas never uses colour to judge how you feel.</string>
+    <string name="settings_presets_title">Sleep presets</string>
+    <string name="settings_presets_explain">Enter up to four values in minutes, separated by commas (0–1440).</string>
+    <string name="settings_presets_invalid">Enter one to four different whole numbers from 0 to 1440.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_on">On</string>
+    <string name="settings_off">Off</string>
+    <string name="settings_preset_values">%1$s min</string>
+    <string name="settings_reminders_summary">Reminders and quiet hours</string>
+    <string name="settings_status_summary">Permissions and delivery</string>
+    <string name="settings_backup_summary">Export or restore</string>
+    <string name="settings_tiles_summary">%1$d of 5 enabled</string>
+    <string name="settings_help_summary">Tour and help numbers</string>
+    <string name="settings_help_title">Help</string>
+    <string name="settings_delete_summary">Remove data, keys, alarms and notifications</string>
+    <string name="settings_delete_confirm_title">Delete all data?</string>
+    <string name="settings_delete_confirm_body">This permanently deletes your data and returns to setup.</string>
+    <string name="settings_quick_summary">Choose which rating a notification can record.</string>
+    <string name="look_open_accessibility">Open accessibility settings</string>
+    <string name="settings_presets_saved">Sleep presets saved</string>
 </resources>

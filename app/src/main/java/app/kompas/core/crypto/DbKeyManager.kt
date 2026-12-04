@@ -142,10 +142,9 @@ class DbKeyManager(
     }
 
     fun deleteKeyMaterial() {
-        keyFile.delete()
-        KeyBlobStore.tmpFile(keyFile).delete()
-        restoreMarker().delete()
-        KeyBlobStore.tmpFile(restoreMarker()).delete()
+        listOf(keyFile, KeyBlobStore.tmpFile(keyFile), restoreMarker(), KeyBlobStore.tmpFile(restoreMarker())).forEach {
+            check(!it.exists() || it.delete()) { "Could not remove key material" }
+        }
         wrapper.delete(managedAlias)
         if (managedAlias == DEFAULT_ALIAS) wrapper.delete(IMPORT_ALIAS)
     }

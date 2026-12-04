@@ -115,10 +115,11 @@ The review found **4 critical bugs**. Two are data-loss paths around the DB key.
 - `exportBytes()` doesn't run in a transaction (`export/BackupService.kt:37-53`), so the snapshot can be inconsistent.
 - The whole plaintext is held in memory. The spec said streaming; acceptable for v1 if recorded.
 
-**I7 — Per-app language probably doesn't apply below API 33.**
+**I7 — Per-app language probably doesn't apply below API 33 (implementation updated; API 30 verification pending).**
 - `MainActivity` is a `ComponentActivity` (`MainActivity.kt:15`) that calls `AppCompatDelegate.setApplicationLocales` (`MainActivity.kt:31-33`).
 - The manifest has no `AppLocalesMetadataHolderService` with `autoStoreLocales`.
 - On API 26–32, AppCompat applies and persists app locales only for `AppCompatActivity` with that service. Verify on an API 30 emulator, then either switch to `AppCompatActivity` and add the service, or apply the locale yourself.
+- Task 26 switches to `AppCompatActivity` and registers automatic locale storage. API 35 was checked; API 30 was not available for verification.
 
 **I8 — The Trends logic was wrong (resolved in Task 25).**
 - `ui/KompasApp.kt:512` compares this week with `emptyList()`, so the weekly card is always "not enough data".
@@ -196,7 +197,7 @@ Legend: ✅ done · 🟡 partial · ⬜ not started. "Met" and "unmet" refer to 
 | 23 | Status screen | ✅ | status, delivery details, resume refresh and system settings actions | N9 resolved |
 | 24 | Analytics domain | ✅ (fixtures) | type-7, day value, rolling median, weekly ≥ 4 days, Spearman gates + Fisher c = 2.394 + abs(ρ) ≥ 0.3, phrasing guard | — |
 | 25 | Trends screen | ✅ | period charts, coverage, comparisons and accessible tables | I8 resolved |
-| 26 | Settings & Look | 🟡 | language, theme, delete-all with typed word, licences, version | no Look, tiles, presets or quick-rate picker; I7 |
+| 26 | Settings & Look | 🟡 | Settings, Look, typed deletion, tiles, presets and quick-rate picker implemented | API 30 per-app language verification remains outstanding; I7 |
 | 27 | Quick-rate (optional) | 🟡 | RemoteInput 1–5, auth, < 31 opens the app, `NOTIFICATION_QUICK`, idempotent via `existingId = actionId` | no settings control to turn it on |
 | 28 | Hardening | 🟡 | R8 strips logs, offline licences, pseudo-locales, release workflow | Scanner pass, native PL review, SQLCipher log target, test matrix, design QA |
 
