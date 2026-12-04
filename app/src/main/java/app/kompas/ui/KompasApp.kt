@@ -81,6 +81,7 @@ import app.kompas.ui.nav.AppNavHost
 import app.kompas.ui.nav.CheckInLine
 import app.kompas.ui.nav.JUST_NOW_SECONDS
 import app.kompas.ui.nav.checkInLine
+import app.kompas.ui.status.StatusScreen
 import app.kompas.ui.reminders.RemindersScreen
 import app.kompas.ui.setup.SetupScreen
 import app.kompas.ui.medications.MedsScreen
@@ -292,35 +293,6 @@ private fun TrendsScreen(container: AppContainer) {
         Text(stringResource(R.string.show_table))
         body.forEach { Text(it) }
         Text(stringResource(R.string.chart_summary, physical, summary))
-    }
-}
-
-@Composable
-private fun StatusScreen(container: AppContainer) {
-    val context = LocalContext.current
-    var late by remember { mutableStateOf<Long?>(null) }
-    val rows = container.statusRows()
-    val failures by container.backgroundFailures.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { late = container.lateMinutes() }
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        rows.forEach { row ->
-            TextButton(onClick = { row.fix?.let { context.startActivity(it) } }, enabled = row.fix != null) {
-                Text(
-                    stringResource(
-                        R.string.status_value,
-                        stringResource(row.labelRes),
-                        stringResource(if (row.enabled) R.string.status_on else R.string.status_off),
-                    ),
-                )
-            }
-        }
-        late?.let { Text(stringResource(R.string.status_late, it)) }
-        if (failures > 0) Text(stringResource(R.string.status_background_failures, failures))
-        Text(stringResource(R.string.status_honest))
-        Text(stringResource(R.string.status_force_stop))
-        Text(stringResource(R.string.status_doze))
-        Text(stringResource(R.string.mode_approximate))
-        Text(stringResource(R.string.mode_exact))
     }
 }
 

@@ -162,7 +162,7 @@ The review found **4 critical bugs**. Two are data-loss paths around the DB key.
 - **N6** — Today always shows "No check-in yet" (`KompasApp.kt:338`). The same-as-last banner prints a raw `LocalTime.toString()` (`KompasApp.kt:331`) instead of a localised `HH:mm`.
 - **N7** — The SQLCipher passphrase is also built as a Kotlin `String` (`core/crypto/SqlCipherKeys.kt:10-13`), which can't be wiped. Build the hex straight into a `ByteArray`.
 - **N8** — All channels share one description (`platform/notify/Channels.kt:32`). DESIGN §10 has one per channel.
-- **N9** — The Status screen computes its rows during composition (`KompasApp.kt:660`) and doesn't refresh on `ON_RESUME`. DND and battery rows have no fix intent.
+- **N9 (resolved in Task 23)** — Status refreshes on `ON_RESUME`; DND and battery rows open their system settings.
 - **N10** — There is no `docs/spikes/` folder, and the spike results are missing. Tasks 5, 9 and 19 need their write-ups.
 
 ## 4. Progress map (28 tasks)
@@ -193,7 +193,7 @@ Legend: ✅ done · 🟡 partial · ⬜ not started. "Met" and "unmet" refer to 
 | 20 | Export | 🟡 | header §7.2 as first-chunk AD, TAG_FINAL, fresh salt, manifest counts + SHA-256, SAF, header/limit tests | I6; not streaming |
 | 21 | Import / restore | 🟡 (engine only) | rejects truncated/tampered/newer/over-limit; temp DB restore + FK check; reminders paused | no UI, swap not crash-safe (C2), new key not wired, no round-trip test |
 | 22 | Reminders & quiet hours | 🟡 | add reminder (fixed 09:00), quiet toggle, reconcile on change, test notification | no edit/delete/time pickers, no quiet window editor, 1 channel tested |
-| 23 | Status screen | 🟡 | rows + fix intents, late indicator, honest/force-stop/Doze texts | N9 |
+| 23 | Status screen | ✅ | status, delivery details, resume refresh and system settings actions | N9 resolved |
 | 24 | Analytics domain | ✅ (fixtures) | type-7, day value, rolling median, weekly ≥ 4 days, Spearman gates + Fisher c = 2.394 + abs(ρ) ≥ 0.3, phrasing guard | — |
 | 25 | Trends screen | 🟡 | coverage text, usual range, chart + text alternative | I8 |
 | 26 | Settings & Look | 🟡 | language, theme, delete-all with typed word, licences, version | no Look, tiles, presets or quick-rate picker; I7 |
