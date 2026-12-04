@@ -120,7 +120,7 @@ The review found **4 critical bugs**. Two are data-loss paths around the DB key.
 - The manifest has no `AppLocalesMetadataHolderService` with `autoStoreLocales`.
 - On API 26–32, AppCompat applies and persists app locales only for `AppCompatActivity` with that service. Verify on an API 30 emulator, then either switch to `AppCompatActivity` and add the service, or apply the locale yourself.
 
-**I8 — The Trends logic is wrong in three places.**
+**I8 — The Trends logic was wrong (resolved in Task 25).**
 - `ui/KompasApp.kt:512` compares this week with `emptyList()`, so the weekly card is always "not enough data".
 - The week filter (`KompasApp.kt:511`) ignores the year.
 - The Spearman card can never appear: check-ins load only 28 days (`KompasApp.kt:497-499`), so there are at most 28 pairs, and the gate needs 30 (`KompasApp.kt:524`).
@@ -195,7 +195,7 @@ Legend: ✅ done · 🟡 partial · ⬜ not started. "Met" and "unmet" refer to 
 | 22 | Reminders & quiet hours | 🟡 | add reminder (fixed 09:00), quiet toggle, reconcile on change, test notification | no edit/delete/time pickers, no quiet window editor, 1 channel tested |
 | 23 | Status screen | ✅ | status, delivery details, resume refresh and system settings actions | N9 resolved |
 | 24 | Analytics domain | ✅ (fixtures) | type-7, day value, rolling median, weekly ≥ 4 days, Spearman gates + Fisher c = 2.394 + abs(ρ) ≥ 0.3, phrasing guard | — |
-| 25 | Trends screen | 🟡 | coverage text, usual range, chart + text alternative | I8 |
+| 25 | Trends screen | ✅ | period charts, coverage, comparisons and accessible tables | I8 resolved |
 | 26 | Settings & Look | 🟡 | language, theme, delete-all with typed word, licences, version | no Look, tiles, presets or quick-rate picker; I7 |
 | 27 | Quick-rate (optional) | 🟡 | RemoteInput 1–5, auth, < 31 opens the app, `NOTIFICATION_QUICK`, idempotent via `existingId = actionId` | no settings control to turn it on |
 | 28 | Hardening | 🟡 | R8 strips logs, offline licences, pseudo-locales, release workflow | Scanner pass, native PL review, SQLCipher log target, test matrix, design QA |

@@ -2,7 +2,7 @@
 
 > Source of truth for building the MVP. It comes from the plan "Feelings tracker — Android implementation plan" (Grok Bot Page `ba1676c9-615a-466e-8682-88765535cbfe`).
 > Spec language: English. App UI strings: **Polish + English** (EN is the resource fallback, PL is used on Polish devices).
-> Status (2026-12-03): Tasks 3, 8, 10, 11, 12, 13, 15, 20, 21, 22 and 23 are implemented. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Task 9 has the glass and solid policy and drawing; low-end and mid-range frame-time numbers remain unmeasured. See the **Status** block below and `REVIEW.md`.
+> Status (2026-12-03): Tasks 3, 8, 10, 11, 12, 13, 15, 20, 21, 22, 23 and 25 are implemented. Fix-up tasks 5a, 6a, 17a and 18a are in, apart from a low-end open-time measurement. Task 9 has the glass and solid policy and drawing; low-end and mid-range frame-time numbers remain unmeasured. See the **Status** block below and `REVIEW.md`.
 > **UI source of truth: `DESIGN.md`** (tokens, materials, components, screens, motion, accessibility, and the PL/EN string table with resource keys). This file owns data, privacy, notifications, crypto, analytics and the task order.
 
 ### Changelog
@@ -1012,12 +1012,12 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 22 | Reminders and quiet hours | ✅ | — |
 | 23 | Status | ✅ | — |
 | 24 | Analytics domain | ✅ | — |
-| 25 | Trends | 🟡 | weekly compare, Spearman window, colours (I8) |
+| 25 | Trends | ✅ | — |
 | 26 | Settings and Look | 🟡 | Look, tiles, presets, quick-rate picker, locale < 33 (I7) |
 | 27 | Quick-rate (optional) | 🟡 | settings control |
 | 28 | Hardening | 🟡 | Scanner, PL review, SQLCipher log target, test matrix, design QA |
 
-**Totals:** 17 done, 11 partial, 0 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
+**Totals:** 18 done, 10 partial, 0 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
 
 **Next agent:** read this status block, then continue with the next requested task. `docs/DESIGN.md` is the UI source of truth. Still open outside the task order: measure SQLCipher open time on a low-end phone (`docs/spikes/sqlcipher.md`) and the Task 9 glass-versus-solid frame times on a low-end phone and a mid-range phone (`docs/spikes/glass.md`). Instrumented tests need an emulator; do not install this debug build over a phone that already has a newer Kompas version.
 
@@ -1286,15 +1286,17 @@ Validation (API 35 emulator, 2026-12-03): focused status tests passed; the full 
 - [x] Spearman with ties, every gate, the Fisher CI with c = 2.394, and the |ρ| ≥ 0.3 rule.
 - [x] Phrasing-guard test over the EN and PL strings.
 
-### Task 25: Trends screen (per DESIGN §6.3) — 🟡 partial
+### Task 25: Trends screen (per DESIGN §6.3) — ✅ done
 **Goal:** simple, honest charts.
 **Files:** `ui/trends/*`
-- [ ] Charts show gaps and coverage text, plus the usual-range cards, the weekly card, and the Spearman card only when its gates pass.
-- [ ] A text/table alternative and a TalkBack summary for every chart.
-- [ ] Insufficient-data states show the exact counts still needed.
-- [ ] *(review 2026-11-26)* The weekly card compares this ISO week with the previous one (year-aware). It no longer compares with an empty list.
-- [ ] *(review)* The Spearman inputs use the full 120-day window for both sleep and check-ins. `Insufficient` shows the counts still needed, not "no clear pattern".
-- [ ] *(review)* Chart colours come from theme tokens (no hardcoded `Color.Black`).
+- [x] Charts show gaps and coverage text, plus the usual-range cards, the weekly card, and the Spearman card only when its gates pass.
+- [x] A text/table alternative and a TalkBack summary for every chart.
+- [x] Insufficient-data states show the exact counts still needed.
+- [x] *(review 2026-11-26)* The weekly card compares this ISO week with the previous one (year-aware). It no longer compares with an empty list.
+- [x] *(review)* The Spearman inputs use the full 120-day window for both sleep and check-ins. `Insufficient` shows the counts still needed, not "no clear pattern".
+- [x] *(review)* Chart colours come from theme tokens (no hardcoded `Color.Black`).
+
+Validation (API 35 emulator, 2026-12-04): Trends table interaction passed; the History and Medication test classes passed 6/6 on a separate rerun, without proving the earlier failures resolved. The full instrumented suite was not rerun. Manual layout review covered the empty Trends screen at 100% and 200% font. Accessibility Scanner, complete language/material combinations and device performance measurements remain open.
 
 ### Task 26: Settings and Settings → Look — 🟡 partial
 **Goal:** settings list, Look options, language, and delete-all-data.
