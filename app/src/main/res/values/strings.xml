@@ -523,4 +523,11 @@
     <string name="status_dnd_settings">Open Do Not Disturb access settings</string>
     <string name="status_battery_settings">Open battery optimisation settings</string>
     <string name="status_channel_settings">Open channel settings</string>
+    <string name="status_dnd_info_title">Do Not Disturb access</string>
+    <string name="status_dnd_info_body">Kompas does not request access to control Do Not Disturb, so it will not appear in Android’s access list.</string>
+    <string name="status_dnd_channel_available">To check whether important medication reminders can interrupt Do Not Disturb, open the Important medication channel and look for a Do Not Disturb exception. This option may not be available on every phone.</string>
+    <string name="status_dnd_channel_unavailable">The Important medication channel appears after you mark a medication as Important. You can then check its settings for a Do Not Disturb exception, if your phone offers one.</string>
+    <string name="status_dnd_open_channel">Open Important channel</string>
+    <string name="status_dnd_open_access">Open Android access list</string>
+    <string name="status_dnd_about">About Do Not Disturb access</string>
 </resources>

@@ -62,6 +62,7 @@ fun StatusScreen(container: AppContainer) {
     val failures by container.backgroundFailures.collectAsStateWithLifecycle()
     var showNotificationRationale by remember { mutableStateOf(false) }
     var showNotificationSettings by remember { mutableStateOf(false) }
+    var showDndInfo by remember { mutableStateOf(false) }
     val notificationRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         generation++
         if (!granted) showNotificationSettings = true
@@ -98,6 +99,30 @@ fun StatusScreen(container: AppContainer) {
             dismissButton = { TextButton(onClick = { showNotificationSettings = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
+    if (showDndInfo) {
+        val importantExists = channels.any { it.id == Channels.IMPORTANT }
+        AlertDialog(
+            onDismissRequest = { showDndInfo = false },
+            title = { Text(stringResource(R.string.status_dnd_info_title)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.status_dnd_info_body))
+                    Text(stringResource(if (importantExists) R.string.status_dnd_channel_available else R.string.status_dnd_channel_unavailable))
+                    Text(stringResource(R.string.status_bypass_explain))
+                }
+            },
+            confirmButton = {
+                if (importantExists) TextButton(onClick = { showDndInfo = false; open(container.channelSettings(Channels.IMPORTANT)) }) {
+                    Text(stringResource(R.string.status_dnd_open_channel))
+                } else TextButton(onClick = { showDndInfo = false }) { Text(stringResource(R.string.action_done)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDndInfo = false; rows.firstOrNull { it.labelRes == R.string.status_dnd }?.fix?.let(::open) }) {
+                    Text(stringResource(R.string.status_dnd_open_access))
+                }
+            },
+        )
+    }
     val locales = LocalConfiguration.current.locales
     val locale = if (locales.isEmpty) Locale.US else locales[0]
     val formatter = remember(locale) { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale).withZone(container.zones.zoneId()) }
@@ -116,11 +141,13 @@ fun StatusScreen(container: AppContainer) {
                 val hint = when (row.labelRes) {
                     R.string.status_notifications -> stringResource(if (!row.enabled && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) R.string.status_allow_action else R.string.status_app_settings)
                     R.string.status_exact -> stringResource(R.string.status_alarm_settings)
-                    R.string.status_dnd -> stringResource(R.string.status_dnd_settings)
+                    R.string.status_dnd -> stringResource(R.string.status_dnd_about)
                     else -> stringResource(R.string.status_battery_settings)
                 }
                 StatusActionRow(stringResource(row.labelRes), state, if (row.fix != null) hint else null) {
-                    if (row.labelRes == R.string.status_notifications && !row.enabled && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    if (row.labelRes == R.string.status_dnd) {
+                        showDndInfo = true
+                    } else if (row.labelRes == R.string.status_notifications && !row.enabled && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                         showNotificationRationale = true
                     } else row.fix?.let(::open)
                 }

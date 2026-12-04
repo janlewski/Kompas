@@ -529,4 +529,11 @@
     <string name="status_dnd_settings">Otwórz ustawienia dostępu do trybu Nie przeszkadzać</string>
     <string name="status_battery_settings">Otwórz ustawienia optymalizacji baterii</string>
     <string name="status_channel_settings">Otwórz ustawienia kanału</string>
+    <string name="status_dnd_info_title">Dostęp do trybu Nie przeszkadzać</string>
+    <string name="status_dnd_info_body">Kompas nie prosi o dostęp do sterowania trybem Nie przeszkadzać, dlatego nie pojawi się na liście dostępu Androida.</string>
+    <string name="status_dnd_channel_available">Aby sprawdzić, czy przypomnienia o ważnych lekach mogą omijać tryb Nie przeszkadzać, otwórz kanał Ważne leki i poszukaj wyjątku dla tego trybu. Ta opcja może nie być dostępna na każdym telefonie.</string>
+    <string name="status_dnd_channel_unavailable">Kanał Ważne leki pojawi się po oznaczeniu leku jako ważny. Wtedy możesz sprawdzić w jego ustawieniach wyjątek dla trybu Nie przeszkadzać, jeśli telefon go oferuje.</string>
+    <string name="status_dnd_open_channel">Otwórz kanał Ważne leki</string>
+    <string name="status_dnd_open_access">Otwórz listę dostępu Androida</string>
+    <string name="status_dnd_about">O dostępie do trybu Nie przeszkadzać</string>
 </resources>

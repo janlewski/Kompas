@@ -51,6 +51,10 @@ class StatusScreenTest {
             val dnd = context.getString(R.string.status_dnd)
             val battery = context.getString(R.string.status_battery)
             compose.onNodeWithText(dnd).performScrollTo().assertIsDisplayed().assertHasClickAction().assertHeightIsAtLeast(48.dp)
+            compose.onNodeWithText(dnd).performClick()
+            compose.onNodeWithText(context.getString(R.string.status_dnd_info_body)).assertIsDisplayed()
+            compose.onNodeWithText(context.getString(R.string.status_dnd_open_access)).assertHasClickAction()
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
             compose.onNodeWithText(battery).performScrollTo().assertIsDisplayed().assertHasClickAction().assertHeightIsAtLeast(48.dp)
             compose.onNodeWithText(context.getString(R.string.status_doze)).performScrollTo().assertIsDisplayed()
         }
