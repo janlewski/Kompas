@@ -1,5 +1,7 @@
 # Kompas — code review and progress map (2026-11-26)
 
+> Historical review: the findings and progress map below describe the 2026-11-26 snapshot, not current main. For current Task 28 evidence and remaining release checks, see IMPLEMENTATION §14 and `test-matrix.md`. On 2026-12-04 SQLCipher release logging was explicitly switched to `NoopTarget`; the runtime health-data log audit remains open.
+
 **Repo:** https://github.com/janlewski/Kompas (public), branch `main`, reviewed read-only at commit `bc91a14` (2026-11-26 22:00 CET).
 **History:** `f588758` initial commit (LICENSE, 2026-11-10) → `85e5d43` "feat: add Kompas, an on-device journal (#1)" (77 files, +8465, 2026-11-26 21:37 CET) → `bc91a14` "chore: set the application id to com.janlewski.kompas (#2)".
 **Build:** **not verified.** The review box has no JDK or Android SDK, and the project needs AGP 9.5.1, Gradle 9.6.0 and compileSdk 37. CI (`.github/workflows/ci.yml`) runs `testDebugUnitTest`, `lint`, `checkBannedDependencies` and the permission check, so check the latest Actions run on GitHub.

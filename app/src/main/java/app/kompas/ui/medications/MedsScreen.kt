@@ -122,7 +122,7 @@ fun MedsScreen(container: AppContainer) {
         if (rows.isEmpty()) Text(stringResource(R.string.meds_empty))
         active.forEach { row ->
             val current = OccurrenceGenerator.versionOn(row.versions, today) ?: row.versions.maxByOrNull { it.versionNo }
-            ElevatedCard(Modifier.fillMaxWidth()) {
+            ElevatedCard(Modifier.fillMaxWidth().testTag("medication-${row.medication.id}")) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(row.medication.name, style = MaterialTheme.typography.titleMedium)
                     current?.let { Text(versionSummary(it), style = MaterialTheme.typography.bodySmall) }

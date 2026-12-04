@@ -68,7 +68,8 @@ class MedicationScreenTest {
         try {
             compose.setContent { KompasTheme(theme = ThemePref.LIGHT) { MedsScreen(container) } }
             compose.waitUntil(15000) { compose.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithText(context.getString(R.string.action_edit)).performScrollTo().performClick()
+            val medicationCard = hasAnyAncestor(hasTestTag("medication-${medication.id}"))
+            compose.onNode(medicationCard and hasText(context.getString(R.string.action_edit))).performScrollTo().performClick()
             compose.onNodeWithText(context.getString(R.string.field_name)).performTextClearance()
             compose.onNodeWithText(context.getString(R.string.field_name)).performTextInput("Edited $id")
             compose.onNodeWithText(context.getString(R.string.action_save)).performScrollTo().performClick()
@@ -77,8 +78,9 @@ class MedicationScreenTest {
             val todayRows = runBlocking { container.medications.occurrences(LocalDate.now(zone), LocalDate.now(zone)) }
                 .filter { it.medicationId == medication.id && it.state == DoseOccurrenceState.PLANNED }
             assertEquals(1, todayRows.size)
-            compose.waitUntil(15000) { compose.onAllNodesWithText(context.getString(R.string.version_history)).fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithText(context.getString(R.string.version_history)).performScrollTo().assertIsDisplayed()
+            val versionHistory = medicationCard and hasText(context.getString(R.string.version_history))
+            compose.waitUntil(15000) { compose.onAllNodes(versionHistory).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(versionHistory).performScrollTo().assertIsDisplayed()
             val occurrence = todayRows.single()
             val card = hasAnyAncestor(hasTestTag("med-dose-${occurrence.id}"))
             compose.onNode(card and hasText(context.getString(R.string.action_skip))).performScrollTo().performClick()
