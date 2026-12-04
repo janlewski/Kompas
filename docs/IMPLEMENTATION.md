@@ -1015,7 +1015,7 @@ Reviewed read-only against https://github.com/janlewski/Kompas `main` @ `bc91a14
 | 25 | Trends | ✅ | — |
 | 26 | Settings and Look | 🟡 | Implemented; API 30 language verification remains outstanding |
 | 27 | Quick-rate (optional) | 🟡 | broader quick-rate validation |
-| 28 | Hardening | 🟡 | Scanner, PL review, SQLCipher log target, test matrix, design QA |
+| 28 | Hardening | 🟡 | Scanner, native PL and pseudo-locale review, runtime log audit, manual matrix, design QA |
 
 **Totals:** 18 done, 10 partial, 0 not started, plus 4 fix-up tasks (5a partial only for the low-end open time; 6a, 17a and 18a done). Task 9 is partial because the frame times are unmeasured.
 
@@ -1327,6 +1327,10 @@ Validation (API 35 emulator, 2026-12-04): Settings, deletion, and large-font mat
 - [x] The offline OSS licence screen is present.
 - [ ] Design QA: every screen compared with DESIGN.md in both materials, both themes, and EN and PL. Deviations are fixed or recorded in DESIGN.md.
 - [ ] PL strings reviewed by a native speaker. "DRAFT" is removed from DESIGN §10 once done.
+
+Task 28 progress (2026-12-04): release startup sets SQLCipher's `NoopTarget`; R8 already removes Android verbose/debug/info calls. A source search found no app-owned health logging calls, but a representative runtime log audit has not been completed, so the combined logging criterion remains open. Static palette tests cover selected text and component pairs in both themes, not every rendered state. `docs/test-matrix.md` records partial evidence and outstanding manual coverage. The Medication test scopes Edit and History to the created medication. API 30 was unavailable. No native-speaker review, Scanner pass, full pseudo-locale pass or complete design QA was performed; Polish remains draft. Device performance measurements remain outstanding.
+
+Validation: `assembleDebug assembleRelease test lint` passed, and the unsigned release APK's permissions matched the allow-list. The full API 35 suite completed 66/70; History's out-of-bounds failure recurred, Medication failed on a second ambiguous label, Settings failed before deletion at its notification setup assertion, and Trends used an English-only selector under Polish. Reminders passed without the earlier crash. Medication passed separately after scoping both selectors; see `test-matrix.md` for limits and follow-up.
 
 ---
 
