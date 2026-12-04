@@ -400,13 +400,13 @@ If a target is hidden because its tile is off, skip that step silently and renum
 - **Card per enabled tile** (the mockup shows Physical feeling):
   - title, then a coverage line (`trends_coverage`, plural-aware)
   - a chart, 300 × 150 dp at 1×:
-    - Y labels at 5, 3 and 1 use the scale words (e.g. Very good / OK / Very poor), `bodySmall` `onSurfaceVariant`, with hairline gridlines in `outlineVariant`.
+    - A scale legend above the chart names the top, middle and bottom values (e.g. Very good / OK / Very poor); hairline gridlines use `outlineVariant`. This keeps labels readable at 200% font.
     - The **usual range band** (P25–P75 of the last 28 days) is filled with `primary` at 14%.
     - The daily values are `primary` dots (r 3.6 dp). They are joined by a 2 dp line **only between consecutive observed days**. A missing day is a small `outline` dot below the axis, never interpolated.
-    - X labels show only the first and last date.
+    - X labels show only the first and last date. A dashed line shows the rolling 14-day median when available; the legend explains dots, lines and gaps. Sleep uses a zero-based duration scale with a minimum 12-hour upper bound.
   - a caption: `trends_usual_band` (with the words for P25 and P75)
 - **Weekly card:** title `trends_week_title`. Rows are label → phrase, following IMPLEMENTATION §8.2 (`trends_similar`, `trends_higher_stress`, `trends_better`, `trends_worse`, `trends_lower_stress`, `trends_sleep_more`/`less`). The footer is `trends_based_on`. The comparison needs ≥ 4 days with entries in each week; otherwise show `trends_not_enough_compare`.
-- **Possible pattern card:** shown only when the §8.3 gates pass. Title `trends_pattern_title`, sentence from a template (e.g. `trends_pattern_sleep_physical_higher`), and coverage `trends_pattern_basis`. When the gates fail, show the progress text `trends_pattern_gate` ("Possible patterns appear after 30 nights over 6 weeks. You have 12.").
+- **Possible pattern card:** one per enabled rating when sleep is enabled, with a result shown only when the §8.3 gates pass. Title `trends_pattern_title`, sentence from a template (e.g. `trends_pattern_sleep_physical_higher`), and coverage `trends_pattern_basis`. When the gates fail, show the progress text `trends_pattern_gate` ("Possible patterns appear after 30 nights over 6 weeks. You have 12.").
 - **Footer:** `trends_not_advice`.
 - Accessibility: each chart has a contentDescription summary plus a "Show as table" text button that expands a table.
 

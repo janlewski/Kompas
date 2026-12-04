@@ -2,14 +2,12 @@ package app.kompas.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -33,10 +31,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -51,13 +47,6 @@ import app.kompas.R
 import app.kompas.core.result.AppResult
 import app.kompas.core.result.AppError
 import app.kompas.core.result.BackupProblem
-import app.kompas.domain.analytics.Baseline
-import app.kompas.domain.analytics.DayAggregator
-import app.kompas.domain.analytics.SleepSpearman
-import app.kompas.domain.analytics.SpearmanResult
-import app.kompas.domain.analytics.TileKind
-import app.kompas.domain.analytics.WeeklySummary
-import app.kompas.domain.analytics.WeekRelation
 import app.kompas.domain.medication.DoseOutcomeResolver
 import app.kompas.domain.medication.OccurrenceGenerator
 import app.kompas.domain.medication.ScheduleRules
@@ -86,6 +75,7 @@ import app.kompas.ui.reminders.RemindersScreen
 import app.kompas.ui.setup.SetupScreen
 import app.kompas.ui.medications.MedsScreen
 import app.kompas.ui.history.HistoryRoute
+import app.kompas.ui.trends.TrendsScreen
 import app.kompas.ui.today.TodayRoute
 import app.kompas.ui.today.rememberZonedNow
 import kotlinx.coroutines.launch
@@ -99,7 +89,6 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.time.temporal.WeekFields
 import java.util.UUID
 
 @Composable
@@ -203,97 +192,6 @@ private fun Shell(container: AppContainer) {
         settings = { replay -> SettingsScreen(container, replay) },
         help = { HelpScreen() },
     )
-}
-
-@Composable
-private fun TrendsScreen(container: AppContainer) {
-    val resources = LocalResources.current
-    var body by remember { mutableStateOf(listOf<String>()) }
-    var points by remember { mutableStateOf(listOf<Float>()) }
-    val off = stringResource(R.string.trends_off)
-    val similar = stringResource(R.string.compare_similar)
-    val higher = stringResource(R.string.compare_higher)
-    val better = stringResource(R.string.compare_better)
-    val worse = stringResource(R.string.compare_worse)
-    val lower = stringResource(R.string.compare_lower)
-    val notEnough = stringResource(R.string.compare_need)
-    val pattern = stringResource(R.string.possible_pattern)
-    val noPattern = stringResource(R.string.no_clear_pattern)
-    val footer = stringResource(R.string.not_medical_advice)
-    val physical = stringResource(R.string.tile_physical)
-    LaunchedEffect(Unit) {
-        val settings = container.settings.get()
-        if (!settings.trendsEnabled) {
-            body = listOf(off)
-            return@LaunchedEffect
-        }
-        val zone = container.zones.zoneId()
-        val today = container.clock.instant().atZone(zone).toLocalDate()
-        val start = today.minusDays(28)
-        val checkIns = container.checkIns.between(start, today.minusDays(1))
-        val byDay = checkIns.groupBy { it.localDate }.mapValues { entry -> entry.value.mapNotNull { it.physical } }
-        val series = DayAggregator.series(byDay, start, today.minusDays(1))
-        val values = series.mapNotNull { it.value }
-        val usual = Baseline.usualRange(values)
-        val observed = series.count { it.value != null }
-        val lines = mutableListOf(resources.getString(R.string.coverage, observed, series.size))
-        lines += if (usual.median == null) {
-            resources.getString(R.string.usual_range_need, usual.observed)
-        } else {
-            resources.getString(R.string.usual_range_span, usual.low, usual.high)
-        }
-        val week = WeekFields.ISO
-        val thisWeek = series.filter { it.date.get(week.weekOfWeekBasedYear()) == today.get(week.weekOfWeekBasedYear()) }.mapNotNull { it.value }
-        val summary = WeeklySummary.summarize(TileKind.PHYSICAL, thisWeek, emptyList())
-        lines += when (summary.relation) {
-            WeekRelation.SIMILAR -> similar
-            WeekRelation.HIGHER -> higher
-            WeekRelation.LOWER -> lower
-            WeekRelation.BETTER -> better
-            WeekRelation.WORSE -> worse
-            WeekRelation.NOT_ENOUGH -> notEnough
-        }
-        val sleep = container.sleep.between(today.minusDays(120), today)
-        val sleepByDate = sleep.associate { it.wakeDate to it.durationMinutes.toDouble() }
-        val pairedDates = sleepByDate.keys.filter { byDay[it]?.isNotEmpty() == true }.sorted()
-        val result = if (pairedDates.size >= 30) {
-            SleepSpearman.evaluate(
-                pairedDates.map { sleepByDate.getValue(it) },
-                pairedDates.map { DayAggregator.dayValue(byDay.getValue(it)) ?: 0.0 },
-                pairedDates,
-            )
-        } else {
-            SpearmanResult.Insufficient(app.kompas.domain.analytics.SpearmanGate.TOO_FEW, pairedDates.size, 0)
-        }
-        lines += when (result) {
-            is SpearmanResult.Pattern -> pattern
-            SpearmanResult.NoClearPattern -> noPattern
-            is SpearmanResult.Insufficient -> noPattern
-        }
-        lines += footer
-        body = lines
-        points = series.map { it.value?.toFloat() ?: Float.NaN }
-    }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.nav_trends), style = MaterialTheme.typography.titleLarge)
-        val summary = body.joinToString(". ")
-        Canvas(Modifier.fillMaxWidth().heightIn(min = 120.dp).semantics { contentDescription = summary }) {
-            val finite = points.filter { !it.isNaN() }
-            if (finite.isEmpty()) return@Canvas
-            val min = finite.min()
-            val max = finite.max().coerceAtLeast(min + 1f)
-            points.forEachIndexed { index, value ->
-                if (!value.isNaN()) {
-                    val x = size.width * index / points.size.coerceAtLeast(1)
-                    val y = size.height * (1f - (value - min) / (max - min))
-                    drawCircle(color = androidx.compose.ui.graphics.Color.Black, radius = 6f, center = Offset(x, y))
-                }
-            }
-        }
-        Text(stringResource(R.string.show_table))
-        body.forEach { Text(it) }
-        Text(stringResource(R.string.chart_summary, physical, summary))
-    }
 }
 
 @Composable

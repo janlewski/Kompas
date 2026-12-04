@@ -536,4 +536,29 @@
     <string name="status_dnd_open_channel">Otwórz kanał Ważne leki</string>
     <string name="status_dnd_open_access">Otwórz listę dostępu Androida</string>
     <string name="status_dnd_about">O dostępie do trybu Nie przeszkadzać</string>
+    <string name="trends_week_title">Ten tydzień a poprzedni</string>
+    <string name="trends_duration">%1$d godz. %2$02d min</string>
+    <string name="trends_baseline_need">Do zwykłego zakresu potrzeba 7 dni z wpisami; masz %1$d, brakuje %2$d.</string>
+    <string name="trends_band">Pasek: Twój zwykły zakres z 28 dni, od %1$s do %2$s.</string>
+    <string name="trends_hide_table">Ukryj tabelę</string>
+    <string name="trends_table_row">%1$s: %2$s</string>
+    <string name="trends_missing">Brak wpisu</string>
+    <string name="trends_compare_counts">Potrzeba 4 dni w każdym tygodniu. W tym: %1$d (brakuje %3$d); w poprzednim: %2$d (brakuje %4$d).</string>
+    <string name="trends_week_basis">Na podstawie %1$d i %2$d dni z wpisami.</string>
+    <string name="trends_named_value">%1$s: %2$s</string>
+    <string name="trends_pair_need">Potrzeba 30 par nocy i dni; masz %1$d, brakuje %2$d.</string>
+    <string name="trends_span_need">Pary wpisów muszą obejmować 42 dni; obejmują %1$d, brakuje %2$d.</string>
+    <string name="trends_iqr_need">Środkowy zakres snu musi wynosić 30 minut; wynosi %1$.1f min, brakuje %2$.1f min.</string>
+    <string name="trends_levels_need">Potrzeba 3 różnych ocen; masz %1$d, brakuje %2$d.</string>
+    <string name="trends_dominance_need">Jedna ocena obejmuje %1$d z %2$d par. Co najmniej %3$d dalszych par z innymi ocenami obniży jej udział do 80%% lub mniej.</string>
+    <string name="trends_scale">Góra: %1$s · środek: %2$s · dół: %3$s</string>
+    <string name="trends_sleep_scale">Góra: %1$s · dół: 0 min</string>
+    <string name="trends_legend">Punkty i ciągła linia: wpisy dzienne; linia przerywana: mediana z 14 dni; małe punkty: brak wpisów.</string>
+    <string name="trends_rating_value">%1$s (%2$s)</string>
+    <string name="trends_chart_summary">Wykres: %1$s. %2$s. Ostatni wpis: %3$s.</string>
+    <string name="trends_week_observed">W tym tygodniu: %1$d z 7 dni z wpisami</string>
+    <string name="trends_week_median">Mediana: %1$s</string>
+    <string name="trends_week_minmax">Najmniej: %1$s · najwięcej: %2$s</string>
+    <string name="trends_week_count">%1$s — liczba dni: %2$d</string>
+    <plurals name="trends_coverage"><item quantity="one">Wpisy w %1$d z %2$d dnia</item><item quantity="few">Wpisy w %1$d z %2$d dni</item><item quantity="many">Wpisy w %1$d z %2$d dni</item><item quantity="other">Wpisy w %1$d z %2$d dnia</item></plurals>
 </resources>

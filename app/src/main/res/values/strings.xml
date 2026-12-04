@@ -530,4 +530,29 @@
     <string name="status_dnd_open_channel">Open Important channel</string>
     <string name="status_dnd_open_access">Open Android access list</string>
     <string name="status_dnd_about">About Do Not Disturb access</string>
+    <string name="trends_week_title">This week vs last week</string>
+    <string name="trends_duration">%1$d h %2$02d min</string>
+    <string name="trends_baseline_need">Need 7 days with entries for your usual range; you have %1$d, need %2$d more.</string>
+    <string name="trends_band">Shaded band: your usual range over the last 28 days, %1$s to %2$s.</string>
+    <string name="trends_hide_table">Hide table</string>
+    <string name="trends_table_row">%1$s: %2$s</string>
+    <string name="trends_missing">No entry</string>
+    <string name="trends_compare_counts">Need 4 days in each week. This week: %1$d (need %3$d more); last week: %2$d (need %4$d more).</string>
+    <string name="trends_week_basis">Based on %1$d and %2$d days with entries.</string>
+    <string name="trends_named_value">%1$s: %2$s</string>
+    <string name="trends_pair_need">Need 30 paired nights and days; you have %1$d, need %2$d more.</string>
+    <string name="trends_span_need">Paired entries must span 42 days; yours span %1$d, need %2$d more.</string>
+    <string name="trends_iqr_need">Sleep needs a 30-minute middle range; yours is %1$.1f minutes, %2$.1f minutes short.</string>
+    <string name="trends_levels_need">Need 3 distinct rating values; you have %1$d, need %2$d more.</string>
+    <string name="trends_dominance_need">One rating covers %1$d of %2$d pairs. At least %3$d more pairs with other ratings would bring it to 80%% or less.</string>
+    <string name="trends_scale">Top: %1$s · middle: %2$s · bottom: %3$s</string>
+    <string name="trends_sleep_scale">Top: %1$s · bottom: 0 min</string>
+    <string name="trends_legend">Dots and solid line: daily entries; dashed line: 14-day median; small dots: missing days.</string>
+    <string name="trends_rating_value">%1$s (%2$s)</string>
+    <string name="trends_chart_summary">%1$s chart. %2$s. Latest: %3$s.</string>
+    <string name="trends_week_observed">This week: %1$d of 7 days with entries</string>
+    <string name="trends_week_median">Median: %1$s</string>
+    <string name="trends_week_minmax">Lowest: %1$s · highest: %2$s</string>
+    <string name="trends_week_count">%1$s: %2$d days</string>
+    <plurals name="trends_coverage"><item quantity="one">Entries on %1$d of %2$d day</item><item quantity="other">Entries on %1$d of %2$d days</item></plurals>
 </resources>
