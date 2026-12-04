@@ -60,7 +60,6 @@ fun StatusScreen(container: AppContainer) {
     var loadFailed by remember { mutableStateOf(false) }
     var openFailed by remember { mutableStateOf(false) }
     val failures by container.backgroundFailures.collectAsStateWithLifecycle()
-    var showNotificationRationale by remember { mutableStateOf(false) }
     var showNotificationSettings by remember { mutableStateOf(false) }
     var showDndInfo by remember { mutableStateOf(false) }
     val notificationRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -80,15 +79,6 @@ fun StatusScreen(container: AppContainer) {
     }
     fun open(intent: Intent) {
         try { context.startActivity(intent); openFailed = false } catch (_: ActivityNotFoundException) { openFailed = true } catch (_: SecurityException) { openFailed = true }
-    }
-    if (showNotificationRationale) {
-        AlertDialog(
-            onDismissRequest = { showNotificationRationale = false },
-            title = { Text(stringResource(R.string.status_allow_title)) },
-            text = { Text(stringResource(R.string.setup_notif_rationale)) },
-            confirmButton = { TextButton(onClick = { showNotificationRationale = false; notificationRequest.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text(stringResource(R.string.notif_allow)) } },
-            dismissButton = { TextButton(onClick = { showNotificationRationale = false }) { Text(stringResource(R.string.action_cancel)) } },
-        )
     }
     if (showNotificationSettings) {
         AlertDialog(
@@ -138,17 +128,19 @@ fun StatusScreen(container: AppContainer) {
                     R.string.status_exact -> stringResource(if (row.enabled) R.string.status_available else R.string.mode_approximate)
                     else -> stringResource(if (row.enabled) R.string.status_on else R.string.status_off)
                 }
+                val canAskNotifications = row.labelRes == R.string.status_notifications && !row.enabled && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 val hint = when (row.labelRes) {
-                    R.string.status_notifications -> stringResource(if (!row.enabled && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) R.string.status_allow_action else R.string.status_app_settings)
+                    R.string.status_notifications -> stringResource(if (canAskNotifications) R.string.status_allow_action else R.string.status_app_settings)
                     R.string.status_exact -> stringResource(R.string.status_alarm_settings)
                     R.string.status_dnd -> stringResource(R.string.status_dnd_about)
                     else -> stringResource(R.string.status_battery_settings)
                 }
-                StatusActionRow(stringResource(row.labelRes), state, if (row.fix != null) hint else null) {
+                val rationale = if (canAskNotifications) stringResource(R.string.setup_notif_rationale) else null
+                StatusActionRow(stringResource(row.labelRes), state, if (row.fix != null) hint else null, rationale) {
                     if (row.labelRes == R.string.status_dnd) {
                         showDndInfo = true
-                    } else if (row.labelRes == R.string.status_notifications && !row.enabled && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                        showNotificationRationale = true
+                    } else if (canAskNotifications) {
+                        notificationRequest.launch(Manifest.permission.POST_NOTIFICATIONS)
                     } else row.fix?.let(::open)
                 }
             }
