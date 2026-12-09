@@ -17,3 +17,4 @@ A private, on-device Android journal for sleep, stress, physical feeling, mental
 ```
 
 Release permissions are checked with `scripts/check-permissions.sh` against `scripts/allowed-permissions.txt`.
+The manually dispatched Release workflow publishes a signed APK with release notes and the sideload notice. Stable releases cover changes since the last published stable release; prereleases cover changes since the last published release or prerelease. When there is no suitable earlier release, the notes list the full first-parent commit history. New release tags point to the commit used by the workflow.
